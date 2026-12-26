@@ -139,46 +139,6 @@ export function OnboardingScreen() {
             </div>
           </div>
 
-          {/* Relationship Vibe */}
-          <div>
-            <label className="mb-2 block text-xs font-medium text-[#D6C6D8]">
-              Who are you playing with?
-            </label>
-            <div className="space-y-2">
-              {VIBES.map((v) => {
-                const Icon = v.icon;
-                const active = vibeMode === v.value;
-                return (
-                  <button
-                    key={v.value}
-                    type="button"
-                    onClick={() => {
-                      haptics.light();
-                      setVibeMode(v.value);
-                    }}
-                    className={`flex w-full items-center gap-3 rounded-2xl border p-3 text-left transition active:scale-[0.99] ${
-                      active
-                        ? 'border-[#F5CDB8]/60 bg-[#D98C8E]/20'
-                        : 'border-white/10 bg-white/4 hover:bg-white/8'
-                    }`}
-                  >
-                    <div
-                      className={`flex h-9 w-9 items-center justify-center rounded-xl ${
-                        active ? 'rg-gradient text-[#1A0E16]' : 'bg-white/8 text-[#D6C6D8]'
-                      }`}
-                    >
-                      <Icon className="h-4.5 w-4.5" />
-                    </div>
-                    <div>
-                      <div className="text-sm font-semibold text-[#FAF2EE]">{v.title}</div>
-                      <div className="text-[11px] text-[#B9A8B8]">{v.subtitle}</div>
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
           <button
             type="submit"
             disabled={busy || name.trim().length < 2}
