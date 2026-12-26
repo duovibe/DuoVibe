@@ -16,6 +16,7 @@ import { GamesScreen } from './screens/GamesScreen';
 import { RoomScreen } from './screens/RoomScreen';
 import { ProfileScreen } from './screens/ProfileScreen';
 import { Reactions } from './components/Extras';
+import { Notifier } from './components/Friends';
 import { useBackButton } from './lib/backButton';
 import { storage } from './lib/storage';
 import { roomService } from './lib/roomService';
@@ -303,6 +304,8 @@ function DuoVibeShell() {
       </AnimatePresence>
 
       {tab === 'room' && activeRoom?.playMode === 'online' && <Reactions roomId={activeRoom.id} />}
+
+      <Notifier onNotify={notify} />
 
       <BottomNav
         active={tab}
