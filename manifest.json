@@ -1,0 +1,18 @@
+{
+  "name": "DuoVibe",
+  "short_name": "DuoVibe",
+  "description": "Play live sync games and explore unlimited questions with your best friend or partner.",
+  "start_url": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0D0A12",
+  "theme_color": "#0D0A12",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
