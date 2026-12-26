@@ -1,4 +1,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import { App as CapApp } from '@capacitor/app';
+import { Browser } from '@capacitor/browser';
+import { Capacitor } from '@capacitor/core';
 import { isSupabaseConfigured, supabase, validateEmail } from '../lib/supabase';
 import { storage } from '../lib/storage';
 import type { Gender, UserProfile, VibeMode } from '../types';
@@ -21,6 +24,8 @@ interface AuthContextValue {
   updateProfile: (patch: Partial<Pick<UserProfile, 'name' | 'gender' | 'vibeMode' | 'avatarEmoji'>>) => Promise<void>;
   signOut: () => Promise<void>;
 }
+
+const NATIVE_REDIRECT = 'com.duovibe.app://login-callback';
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
@@ -66,6 +71,26 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
+  // Android app: receive the Google login coming back from the browser
+  useEffect(() => {
+    if (!Capacitor.isNativePlatform() || !supabase) return;
+    const client = supabase;
+
+    const handleUrl = async (url: string) => {
+      if (!url.startsWith(NATIVE_REDIRECT)) return;
+      const code = new URL(url).searchParams.get('code');
+      await Browser.close().catch(() => {});
+      if (!code) return;
+      const { error } = await client.auth.exchangeCodeForSession(code);
+      if (error) console.error('Google login failed:', error.message);
+    };
+
+    const listener = CapApp.addListener('appUrlOpen', ({ url }) => handleUrl(url));
+    return () => {
+      listener.then((l) => l.remove());
+    };
+  }, []);
+
   useEffect(() => {
     let active = true;
 
@@ -94,10 +119,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     init();
 
     if (isSupabaseConfigured && supabase) {
-      const { data: sub } = supabase.auth.onAuthStateChange(async (_event, session) => {
+      const { data: sub } = supabase.auth.onAuthStateChange((_event, session) => {
         if (session?.user) {
-          setSupabaseUserId(session.user.id);
-          await loadRemoteProfile(session.user.id, session.user.email || '');
+          const { id, email } = session.user;
+          setSupabaseUserId(id);
+          // Supabase calls inside this callback can freeze, so run them after it returns
+          setTimeout(() => loadRemoteProfile(id, email || ''), 0);
         } else {
           setSupabaseUserId(null);
           setPendingAuthEmail(null);
@@ -187,11 +214,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const signInWithGoogle = useCallback(async () => {
     if (isSupabaseConfigured && supabase) {
-      const redirectTo = window.location.origin;
-      const { error } = await supabase.auth.signInWithOAuth({
+      const native = Capacitor.isNativePlatform();
+      const redirectTo = native
+        ? NATIVE_REDIRECT
+        : window.location.origin + window.location.pathname;
+      const { data, error } = await supabase.auth.signInWithOAuth({
         provider: 'google',
         options: {
           redirectTo,
+          skipBrowserRedirect: native,
           queryParams: {
             prompt: 'select_account',
           },
@@ -199,6 +230,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       });
       if (error) {
         return { ok: false, message: error.message };
+      }
+      if (native && data.url) {
+        await Browser.open({ url: data.url });
       }
       return { ok: true };
     }
