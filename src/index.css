@@ -57,26 +57,22 @@ h1, h2, h3, h4, .font-display {
 }
 
 .glass-card {
-  background: linear-gradient(155deg, rgba(255, 244, 238, 0.085) 0%, rgba(255, 240, 235, 0.025) 100%);
-  backdrop-filter: blur(22px);
-  -webkit-backdrop-filter: blur(22px);
+  background: linear-gradient(155deg, rgba(36, 24, 46, 0.92) 0%, rgba(22, 14, 30, 0.9) 100%);
   border: 1px solid rgba(245, 205, 184, 0.16);
   box-shadow:
-    0 20px 50px -20px rgba(0, 0, 0, 0.72),
-    inset 0 1px 0 rgba(255, 238, 228, 0.12);
+    0 14px 34px -18px rgba(0, 0, 0, 0.72),
+    inset 0 1px 0 rgba(255, 238, 228, 0.1);
 }
 
 .glass-soft {
-  background: rgba(255, 244, 238, 0.045);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  border: 1px solid rgba(245, 205, 184, 0.11);
+  background: rgba(255, 244, 238, 0.055);
+  border: 1px solid rgba(245, 205, 184, 0.12);
 }
 
 .glass-nav {
-  background: rgba(16, 11, 22, 0.84);
-  backdrop-filter: blur(26px);
-  -webkit-backdrop-filter: blur(26px);
+  background: rgba(16, 11, 22, 0.94);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
   border-top: 1px solid rgba(245, 205, 184, 0.12);
 }
 
