@@ -1,0 +1,163 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Outfit", system-ui, sans-serif;
+  --font-sans: "Plus Jakarta Sans", system-ui, sans-serif;
+  --color-velvet: #0D0A12;
+  --color-velvet-elevated: #16101E;
+  --color-rosegold: #E2A198;
+  --color-rosegold-deep: #B76E79;
+  --color-champagne: #F5DEC9;
+  --color-mauve: #A997AE;
+}
+
+:root {
+  --bg-velvet: #0D0A12;
+  --text-primary: #FAF2EE;
+  --text-secondary: #B9A8B8;
+  --accent-start: #F5CDB8;
+  --accent-mid: #D98C8E;
+  --accent-end: #A95C71;
+  --glass-bg: rgba(255, 245, 242, 0.055);
+  --glass-bg-strong: rgba(28, 19, 34, 0.78);
+  --glass-border: rgba(245, 205, 184, 0.14);
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+* {
+  -webkit-tap-highlight-color: transparent;
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  background-color: var(--bg-velvet);
+  color: var(--text-primary);
+  font-family: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  overscroll-behavior: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+input,
+textarea,
+select {
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+h1, h2, h3, h4, .font-display {
+  font-family: "Outfit", system-ui, -apple-system, sans-serif;
+}
+
+.glass-card {
+  background: linear-gradient(155deg, rgba(255, 244, 238, 0.085) 0%, rgba(255, 240, 235, 0.025) 100%);
+  backdrop-filter: blur(22px);
+  -webkit-backdrop-filter: blur(22px);
+  border: 1px solid rgba(245, 205, 184, 0.16);
+  box-shadow:
+    0 20px 50px -20px rgba(0, 0, 0, 0.72),
+    inset 0 1px 0 rgba(255, 238, 228, 0.12);
+}
+
+.glass-soft {
+  background: rgba(255, 244, 238, 0.045);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(245, 205, 184, 0.11);
+}
+
+.glass-nav {
+  background: rgba(16, 11, 22, 0.84);
+  backdrop-filter: blur(26px);
+  -webkit-backdrop-filter: blur(26px);
+  border-top: 1px solid rgba(245, 205, 184, 0.12);
+}
+
+.rg-gradient {
+  background: linear-gradient(135deg, #F5CDB8 0%, #D98C8E 52%, #AD5E73 100%);
+}
+
+.rg-text {
+  background: linear-gradient(135deg, #FCE4D6 0%, #E7A59D 50%, #C97685 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.rg-ring {
+  box-shadow: 0 0 0 1px rgba(245, 205, 184, 0.3), 0 10px 30px -10px rgba(217, 140, 142, 0.45);
+}
+
+.velvet-input {
+  background: rgba(255, 245, 240, 0.045);
+  border: 1px solid rgba(245, 205, 184, 0.16);
+  color: #FAF2EE;
+  transition: border-color 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.velvet-input:focus {
+  outline: none;
+  border-color: rgba(242, 184, 162, 0.65);
+  background: rgba(255, 245, 240, 0.075);
+  box-shadow: 0 0 0 3px rgba(217, 140, 142, 0.16);
+}
+
+.velvet-input::placeholder {
+  color: rgba(185, 168, 184, 0.6);
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.safe-pt {
+  padding-top: max(14px, var(--safe-top));
+}
+
+.safe-pb {
+  padding-bottom: max(12px, var(--safe-bottom));
+}
+
+.scroll-y-smooth {
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+@keyframes pulseGlow {
+  0%, 100% {
+    opacity: 0.45;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.72;
+    transform: scale(1.06);
+  }
+}
+
+.animate-pulse-glow {
+  animation: pulseGlow 7s ease-in-out infinite;
+}
+
+@keyframes floatSlow {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-8px);
+  }
+}
+
+.animate-float-slow {
+  animation: floatSlow 5s ease-in-out infinite;
+}
