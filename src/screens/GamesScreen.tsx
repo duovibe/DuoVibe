@@ -1,3 +1,5 @@
+import { useState } from 'react';
+import { MoodBar, savedMood } from '../components/Extras';
 import { motion } from 'framer-motion';
 import {
   Sparkles,
@@ -26,6 +28,9 @@ const ICONS: Record<string, typeof Sparkles> = {
 };
 
 export function GamesScreen({ onSelectGame }: GamesScreenProps) {
+  const [mood, setMood] = useState(savedMood());
+  const picks: readonly string[] = mood?.games || [];
+  const games = [...GAMES].sort((a, b) => Number(picks.includes(b.id)) - Number(picks.includes(a.id)));
   return (
     <div className="scroll-y-smooth h-full px-5 pb-28 safe-pt">
       <div className="mx-auto max-w-md space-y-4">
@@ -41,8 +46,10 @@ export function GamesScreen({ onSelectGame }: GamesScreenProps) {
           </p>
         </div>
 
+        <MoodBar onPick={setMood} />
+
         <div className="space-y-3">
-          {GAMES.map((game, idx) => {
+          {games.map((game, idx) => {
             const Icon = ICONS[game.iconName] || Sparkles;
             return (
               <motion.button
