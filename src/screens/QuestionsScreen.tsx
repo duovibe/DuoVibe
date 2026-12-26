@@ -526,20 +526,14 @@ export function QuestionsScreen({
             <label className="mb-1.5 block text-xs font-medium text-[#D6C6D8]">Category</label>
             <div className="flex flex-wrap gap-1.5">
               {CATEGORIES.filter((c) => c !== 'All').map((cat) => (
-                <button
-                  key={cat}
-                  type="button"
-                  onClick={() => setCustomCategory(cat as Exclude<QuestionCategory, 'All'>)}
-                  className={`rounded-lg px-2.5 py-1 text-[11px] font-semibold ${
-                    customCategory === cat
-                      ? 'rg-gradient text-[#1A0E16]'
-                      : 'bg-white/6 text-[#C4B2C4]'
-                  }`}
-                >
-                  {cat}
-                </button>
-              ))}
-            </div>
-          </div>
-          <button
-           
+                  <button
+            type="submit"
+            className="w-full rounded-2xl rg-gradient py-3.5 text-sm font-bold text-[#1A0E16] active:scale-[0.98] transition"
+          >
+            Add Question to Deck
+          </button>
+        </form>
+      </ModalSheet>
+    </div>
+  );
+              }
