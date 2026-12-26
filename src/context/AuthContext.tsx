@@ -78,11 +78,26 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     const handleUrl = async (url: string) => {
       if (!url.startsWith(NATIVE_REDIRECT)) return;
-      const code = new URL(url).searchParams.get('code');
       await Browser.close().catch(() => {});
-      if (!code) return;
-      const { error } = await client.auth.exchangeCodeForSession(code);
-      if (error) console.error('Google login failed:', error.message);
+
+      // Google can answer with a code, or with tokens after the # sign
+      const link = new URL(url);
+      const hash = new URLSearchParams(link.hash.slice(1));
+      const code = link.searchParams.get('code');
+      const access_token = hash.get('access_token');
+      const refresh_token = hash.get('refresh_token');
+
+      let problem = link.searchParams.get('error_description') || hash.get('error_description');
+      if (code) {
+        const { error } = await client.auth.exchangeCodeForSession(code);
+        problem = error?.message || null;
+      } else if (access_token && refresh_token) {
+        const { error } = await client.auth.setSession({ access_token, refresh_token });
+        problem = error?.message || null;
+      } else if (!problem) {
+        problem = 'No login details came back.';
+      }
+      if (problem) window.alert('Login failed: ' + problem);
     };
 
     const listener = CapApp.addListener('appUrlOpen', ({ url }) => handleUrl(url));
@@ -190,6 +205,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const { data, error } = await supabase.auth.signUp({
         email: trimmed,
         password,
+        options: {
+          emailRedirectTo: Capacitor.isNativePlatform()
+            ? NATIVE_REDIRECT
+            : window.location.origin + window.location.pathname,
+        },
       });
       if (error) {
         return { ok: false, message: error.message };
