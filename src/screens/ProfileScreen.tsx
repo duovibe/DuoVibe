@@ -1,3 +1,4 @@
+import { ProfilePhoto } from '../components/Extras';
 import { useState } from 'react';
 import { LogOut, ShieldCheck, Save, Sparkles, Database, RotateCcw } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
@@ -54,7 +55,7 @@ export function ProfileScreen({ user, stats, favoritesCount, onNotify }: Profile
             <p className="text-xs text-[#B9A8B8] truncate">{user.email}</p>
             <div className="mt-1.5 inline-flex items-center gap-1 rounded-full bg-[#F5CDB8]/14 px-2.5 py-0.5 text-[10px] font-semibold capitalize text-[#F5CDB8]">
               <Sparkles className="h-3 w-3" />
-              {user.gender} · {user.vibeMode.replace('-', ' ')}
+              {user.gender}
             </div>
           </div>
         </div>
@@ -74,6 +75,8 @@ export function ProfileScreen({ user, stats, favoritesCount, onNotify }: Profile
             <div className="text-[10px] text-[#B9A8B8]">Played</div>
           </div>
         </div>
+
+        <ProfilePhoto id={user.id} onNotify={onNotify} />
 
         {/* Edit Profile Form */}
         <div className="glass-card rounded-[28px] p-5 space-y-4">
@@ -125,26 +128,6 @@ export function ProfileScreen({ user, stats, favoritesCount, onNotify }: Profile
                   }`}
                 >
                   {g.replace(/-/g, ' ')}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div>
-            <label className="mb-1.5 block text-xs text-[#C9B8CA]">Default Vibe</label>
-            <div className="grid grid-cols-3 gap-2">
-              {(['best-friend', 'couple', 'both'] as VibeMode[]).map((v) => (
-                <button
-                  key={v}
-                  type="button"
-                  onClick={() => setVibeMode(v)}
-                  className={`rounded-xl border py-2 text-[11px] font-semibold capitalize ${
-                    vibeMode === v
-                      ? 'border-[#F5CDB8]/60 bg-[#D98C8E]/22 text-[#FCE4D6]'
-                      : 'border-white/10 bg-white/4 text-[#B9A8B8]'
-                  }`}
-                >
-                  {v.replace('-', ' ')}
                 </button>
               ))}
             </div>
