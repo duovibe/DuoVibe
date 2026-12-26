@@ -45,9 +45,63 @@ jobs:
           fi
           npx cap sync android
 
-      - name: Configure Android deep link for Google OAuth
+      - name: Generate custom DuoVibe Android app icons
         run: |
-          echo "Capacitor Android project ready for Gradle assembleDebug"
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq librsvg2-bin >/dev/null
+
+          python3 - <<'PY'
+          import subprocess
+          from pathlib import Path
+
+          sizes = {
+              "mipmap-mdpi": (48, 108),
+              "mipmap-hdpi": (72, 162),
+              "mipmap-xhdpi": (96, 216),
+              "mipmap-xxhdpi": (144, 324),
+              "mipmap-xxxhdpi": (192, 432),
+          }
+
+          icon = Path("public/icon.svg")
+          if not icon.exists():
+              raise FileNotFoundError("public/icon.svg not found!")
+
+          res_dir = Path("android/app/src/main/res")
+
+          for folder, (legacy, fg) in sizes.items():
+              d = res_dir / folder
+              d.mkdir(parents=True, exist_ok=True)
+
+              subprocess.run([
+                  "rsvg-convert", "-w", str(legacy),
+                  "-h", str(legacy), str(icon),
+                  "-o", str(d / "ic_launcher.png")
+              ], check=True)
+
+              subprocess.run([
+                  "rsvg-convert", "-w", str(legacy),
+                  "-h", str(legacy), str(icon),
+                  "-o", str(d / "ic_launcher_round.png")
+              ], check=True)
+
+              subprocess.run([
+                  "rsvg-convert", "-w", str(fg),
+                  "-h", str(fg), str(icon),
+                  "-o", str(d / "ic_launcher_foreground.png")
+              ], check=True)
+
+          bg_xml = res_dir / "values" / "ic_launcher_background.xml"
+          bg_xml.parent.mkdir(parents=True, exist_ok=True)
+
+          bg_xml.write_text(
+              '<?xml version="1.0" encoding="utf-8"?>\n'
+              '<resources>\n'
+              '    <color name="ic_launcher_background">#0D0A12</color>\n'
+              '</resources>\n'
+          )
+
+          print("Custom DuoVibe icons generated!")
+          PY
 
       - name: Build Debug APK
         working-directory: android
