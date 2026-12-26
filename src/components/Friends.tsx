@@ -5,7 +5,7 @@ import { supabase } from '../lib/supabase';
 import { Photo } from './Extras';
 
 export interface Friend { user_id: string; name: string }
-interface Msg { id: string; sender: string; body: string; is_question: boolean }
+interface Msg { id: string; sender: string; body: string; is_question: boolean; audio?: string }
 interface Props {
   friend: Friend | null;
   onSelect: (f: Friend | null) => void;
@@ -20,6 +20,7 @@ export function Friends({ friend, onSelect, onNotify }: Props) {
   const [text, setText] = useState('');
   const [msgs, setMsgs] = useState<Msg[]>([]);
   const [open, setOpen] = useState(false);
+  const [rec, setRec] = useState<MediaRecorder | null>(null);
   const online = Boolean(supabase && user && !user.isDemo);
 
   const loadFriends = useCallback(async () => {
@@ -70,6 +71,36 @@ export function Friends({ friend, onSelect, onNotify }: Props) {
     loadMsgs();
   };
 
+  const post = async (body: string, audio?: string) => {
+    if (!friend) return onNotify('Choose a person first', 'error');
+    const { error } = await supabase!.from('messages')
+      .insert({ sender: user!.id, receiver: friend.user_id, body, audio });
+    if (error) return onNotify(error.message, 'error');
+    loadMsgs();
+  };
+
+  const record = async () => {
+    if (rec) { if (rec.state === 'recording') rec.stop(); return; }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const r = new MediaRecorder(stream, { audioBitsPerSecond: 32000 });
+      const parts: Blob[] = [];
+      r.ondataavailable = (e) => parts.push(e.data);
+      r.onstop = () => {
+        stream.getTracks().forEach((t) => t.stop());
+        setRec(null);
+        const reader = new FileReader();
+        reader.onload = () => post('🎤 Voice note', reader.result as string);
+        reader.readAsDataURL(new Blob(parts, { type: r.mimeType }));
+      };
+      r.start();
+      setRec(r);
+      setTimeout(() => { if (r.state === 'recording') r.stop(); }, 30000);
+    } catch {
+      onNotify('Allow microphone permission to record', 'error');
+    }
+  };
+
   const unsend = async (id: string) => {
     await supabase!.from('messages').delete().eq('id', id);
     loadMsgs();
@@ -115,6 +146,7 @@ export function Friends({ friend, onSelect, onNotify }: Props) {
                     <div className={`inline-block max-w-[80%] rounded-2xl px-3 py-2 text-left text-sm ${mine ? 'bg-[#9F4562]' : 'bg-white/10'}`}>
                       {m.is_question && <div className="text-[10px] opacity-70">Question</div>}
                       {m.body}
+                      {m.audio && <audio controls src={m.audio} className="mt-1 h-8 w-52" />}
                     </div>
                     {mine && <button type="button" className="block w-full text-right text-[10px] opacity-60" onClick={() => unsend(m.id)}>Unsend</button>}
                   </div>
@@ -125,10 +157,28 @@ export function Friends({ friend, onSelect, onNotify }: Props) {
           <div className="flex gap-2">
             <input className="velvet-input min-w-0 flex-1 rounded-xl px-3 py-2 text-sm" placeholder="Message..." value={text} onChange={(e) => setText(e.target.value)} />
             <button type="button" className={btn} onClick={send}>Send</button>
+            <button type="button" className={btn} onClick={record}>{rec ? '⏹' : '🎤'}</button>
+            <button type="button" className={btn} onClick={() => post('💗 Thinking of you')}>💗</button>
           </div>
         </div>,
         document.body,
       )}
     </>
   );
+}
+
+// Tells you about new messages while the app is open
+export function Notifier({ onNotify }: { onNotify: Props['onNotify'] }) {
+  const { user } = useAuth();
+  useEffect(() => {
+    if (!supabase || !user || user.isDemo) return;
+    const ch = supabase.channel('inbox')
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages', filter: `receiver=eq.${user.id}` }, ({ new: m }) => {
+        navigator.vibrate?.(200);
+        onNotify(`New: ${String(m.body).slice(0, 60)}`, 'info');
+      })
+      .subscribe();
+    return () => { supabase?.removeChannel(ch); };
+  }, [user?.id]);
+  return null;
 }
