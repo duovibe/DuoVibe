@@ -1,0 +1,1282 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" />
+<title>DuoVibe — Interactive Preview</title>
+<style>
+  :root {
+    --bg: #0D0A12;
+    --card: rgba(255, 244, 238, 0.075);
+    --border: rgba(245, 205, 184, 0.18);
+    --text: #FAF2EE;
+    --muted: #B9A8B8;
+    --rg1: #F5CDB8;
+    --rg2: #D98C8E;
+    --rg3: #AD5E73;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    background: #07050A;
+    color: var(--text);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  .page {
+    width: 100%;
+    display: flex;
+    justify-content: center;
+    padding: 10px 8px;
+    background: radial-gradient(circle at 50% 0%, #241328 0%, #07050A 65%);
+  }
+  .phone {
+    position: relative;
+    width: 100%;
+    max-width: 400px;
+    height: 680px;
+    background: linear-gradient(165deg, #160D1E 0%, #0D0A12 52%, #1D101B 100%);
+    border-radius: 34px;
+    border: 1px solid rgba(245, 205, 184, 0.22);
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.8), 0 0 0 4px rgba(255, 255, 255, 0.03);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+  .orb {
+    position: absolute;
+    border-radius: 999px;
+    filter: blur(60px);
+    pointer-events: none;
+    z-index: 0;
+  }
+  .orb1 { width: 200px; height: 200px; top: -60px; left: -50px; background: rgba(173, 94, 115, 0.42); }
+  .orb2 { width: 220px; height: 220px; top: 34%; right: -70px; background: rgba(245, 205, 184, 0.22); }
+  .orb3 { width: 200px; height: 200px; bottom: -40px; left: 16%; background: rgba(105, 53, 107, 0.38); }
+
+  .statusbar {
+    position: relative;
+    z-index: 3;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 20px 4px;
+    font-size: 11px;
+    font-weight: 700;
+    color: rgba(250, 242, 238, 0.82);
+  }
+  .screen {
+    position: relative;
+    z-index: 2;
+    flex: 1;
+    overflow-y: auto;
+    padding: 10px 16px 16px;
+  }
+  .screen::-webkit-scrollbar { display: none; }
+  .screen-deck {
+    position: relative;
+    z-index: 2;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    padding: 10px 16px 12px;
+    overflow: hidden;
+  }
+
+  .glass {
+    background: linear-gradient(155deg, rgba(255, 244, 238, 0.1) 0%, rgba(255, 240, 235, 0.03) 100%);
+    border: 1px solid var(--border);
+    box-shadow: 0 14px 30px -16px rgba(0, 0, 0, 0.75);
+  }
+  .soft {
+    background: rgba(255, 244, 238, 0.055);
+    border: 1px solid rgba(245, 205, 184, 0.13);
+  }
+  .rg-grad {
+    background: linear-gradient(135deg, var(--rg1) 0%, var(--rg2) 52%, var(--rg3) 100%);
+    color: #1A0E16;
+  }
+  .rg-text {
+    background: linear-gradient(135deg, #FCE4D6 0%, #E7A59D 52%, #C97685 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  h1, h2, h3, p { margin: 0; }
+  button { font-family: inherit; cursor: pointer; border: none; background: transparent; color: inherit; }
+  button:active { transform: scale(0.97); }
+  .btn-main {
+    width: 100%;
+    border-radius: 16px;
+    padding: 12px 14px;
+    font-weight: 800;
+    font-size: 13.5px;
+    background: linear-gradient(135deg, var(--rg1) 0%, var(--rg2) 52%, var(--rg3) 100%);
+    color: #1A0E16;
+    box-shadow: 0 10px 24px -10px rgba(217, 140, 142, 0.65);
+  }
+  .btn-main:disabled { opacity: 0.45; }
+  .btn-sub {
+    width: 100%;
+    border-radius: 16px;
+    padding: 11px 12px;
+    font-weight: 700;
+    font-size: 12.5px;
+    background: rgba(255, 244, 238, 0.075);
+    border: 1px solid rgba(245, 205, 184, 0.22);
+    color: var(--text);
+  }
+  .inp {
+    width: 100%;
+    border-radius: 14px;
+    padding: 11px 13px;
+    font-size: 13.5px;
+    color: var(--text);
+    background: rgba(255, 245, 240, 0.06);
+    border: 1px solid rgba(245, 205, 184, 0.2);
+    outline: none;
+    font-family: inherit;
+  }
+  .inp:focus { border-color: #F5CDB8; }
+  .lbl { display: block; font-size: 11px; font-weight: 600; color: #D8C8DA; margin-bottom: 5px; }
+  .eye { font-size: 10px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: #E2A198; }
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    border-radius: 999px;
+    padding: 3px 9px;
+    font-size: 10px;
+    font-weight: 700;
+    background: rgba(245, 205, 184, 0.15);
+    border: 1px solid rgba(245, 205, 184, 0.25);
+    color: #F5CDB8;
+  }
+  .between { display: flex; align-items: center; justify-content: space-between; }
+  .row { display: flex; align-items: center; }
+  .g2 { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
+  .g3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+  .mt6 { margin-top: 6px; }
+  .mt10 { margin-top: 10px; }
+  .mt12 { margin-top: 12px; }
+  .mt14 { margin-top: 14px; }
+  .mb8 { margin-bottom: 8px; }
+  .mb10 { margin-bottom: 10px; }
+
+  .hscroll { display: flex; gap: 7px; overflow-x: auto; padding-bottom: 3px; }
+  .hscroll::-webkit-scrollbar { display: none; }
+  .pill {
+    flex-shrink: 0;
+    border-radius: 999px;
+    padding: 6px 13px;
+    font-size: 11.5px;
+    font-weight: 700;
+    background: rgba(255, 244, 238, 0.06);
+    border: 1px solid rgba(245, 205, 184, 0.14);
+    color: #CBBAC9;
+  }
+  .pill.on {
+    background: linear-gradient(135deg, var(--rg1), var(--rg2), var(--rg3));
+    color: #1A0E16;
+    border-color: transparent;
+  }
+  .chip {
+    flex-shrink: 0;
+    border-radius: 11px;
+    padding: 5px 10px;
+    font-size: 10.5px;
+    font-weight: 600;
+    background: rgba(255, 255, 255, 0.045);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    color: var(--muted);
+  }
+  .chip.on {
+    background: rgba(217, 140, 142, 0.28);
+    border-color: rgba(245, 205, 184, 0.55);
+    color: #FCE4D6;
+  }
+
+  .deck {
+    position: relative;
+    flex: 1;
+    min-height: 250px;
+    margin: 10px 0 12px;
+  }
+  .card {
+    position: absolute;
+    inset: 0;
+    border-radius: 26px;
+    padding: 18px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    user-select: none;
+    touch-action: none;
+    background: linear-gradient(155deg, rgba(44, 29, 48, 0.96) 0%, rgba(22, 14, 28, 0.97) 100%);
+    border: 1px solid rgba(245, 205, 184, 0.24);
+    box-shadow: 0 18px 40px -16px rgba(0, 0, 0, 0.8);
+    transition: transform 0.22s ease, opacity 0.22s ease;
+  }
+  .card.drag { transition: none; cursor: grabbing; }
+  .stamp {
+    position: absolute;
+    top: 16px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0.1em;
+    opacity: 0;
+    pointer-events: none;
+  }
+  .st-save { left: 16px; border: 1.5px solid #F5CDB8; background: rgba(245, 205, 184, 0.2); color: #FCE4D6; }
+  .st-next { right: 16px; border: 1.5px solid #C6B4C8; background: rgba(198, 180, 200, 0.2); color: #F7EDF8; }
+
+  .cbtn {
+    width: 44px;
+    height: 44px;
+    border-radius: 999px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(255, 244, 238, 0.07);
+    border: 1px solid rgba(245, 205, 184, 0.18);
+    color: #F2E6F0;
+    font-size: 17px;
+  }
+  .cbtn.big {
+    width: 54px;
+    height: 54px;
+    font-size: 21px;
+    border: none;
+    background: linear-gradient(135deg, var(--rg1), var(--rg2), var(--rg3));
+    color: #1A0E16;
+    box-shadow: 0 10px 24px -8px rgba(217, 140, 142, 0.7);
+  }
+
+  .opt {
+    width: 100%;
+    border-radius: 14px;
+    padding: 11px 13px;
+    font-size: 12.5px;
+    font-weight: 600;
+    background: rgba(255, 255, 255, 0.055);
+    border: 1px solid rgba(255, 255, 255, 0.11);
+    color: #F0E6EE;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    text-align: left;
+  }
+  .opt.on {
+    background: rgba(217, 140, 142, 0.3);
+    border-color: rgba(245, 205, 184, 0.75);
+    color: #FCE4D6;
+  }
+
+  .chrome {
+    position: relative;
+    z-index: 15;
+    background: rgba(15, 10, 21, 0.94);
+    border-top: 1px solid rgba(245, 205, 184, 0.14);
+  }
+  .nav {
+    display: flex;
+    justify-content: space-around;
+    padding: 7px 6px 4px;
+  }
+  .nbtn {
+    position: relative;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    padding: 5px 4px;
+    border-radius: 12px;
+    font-size: 10px;
+    font-weight: 600;
+    color: #A997AE;
+  }
+  .nbtn.on { background: rgba(217, 140, 142, 0.16); color: #FAF2EE; }
+  .dot {
+    position: absolute;
+    top: 4px;
+    right: 26%;
+    width: 6px;
+    height: 6px;
+    border-radius: 99px;
+    background: #F5CDB8;
+  }
+  .android {
+    display: flex;
+    justify-content: space-around;
+    padding: 3px 26px 8px;
+    border-top: 1px solid rgba(255, 255, 255, 0.05);
+  }
+  .android button {
+    padding: 3px 18px;
+    border-radius: 99px;
+    color: rgba(250, 242, 238, 0.68);
+    font-size: 14px;
+  }
+  .android button:hover { background: rgba(255, 255, 255, 0.08); }
+
+  .toast {
+    position: absolute;
+    top: 38px;
+    left: 50%;
+    transform: translateX(-50%) translateY(-10px);
+    z-index: 90;
+    padding: 8px 14px;
+    border-radius: 999px;
+    font-size: 11.5px;
+    font-weight: 700;
+    background: rgba(34, 22, 42, 0.96);
+    border: 1px solid rgba(245, 205, 184, 0.36);
+    color: #FAF2EE;
+    opacity: 0;
+    pointer-events: none;
+    transition: all 0.2s ease;
+    white-space: nowrap;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  .modalbg {
+    position: absolute;
+    inset: 0;
+    z-index: 50;
+    background: rgba(0, 0, 0, 0.65);
+    display: flex;
+    align-items: flex-end;
+  }
+  .sheet {
+    width: 100%;
+    max-height: 84%;
+    overflow-y: auto;
+    background: #171120;
+    border-top: 1px solid rgba(245, 205, 184, 0.25);
+    border-radius: 26px 26px 0 0;
+    padding: 16px 16px 20px;
+  }
+  .avbtn {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    font-size: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+  }
+  .avbtn.on {
+    background: linear-gradient(135deg, var(--rg1), var(--rg2), var(--rg3));
+    border-color: transparent;
+  }
+  .prog { height: 6px; border-radius: 99px; background: rgba(255, 255, 255, 0.1); overflow: hidden; }
+  .prog > div { height: 100%; background: linear-gradient(90deg, var(--rg1), var(--rg2), var(--rg3)); }
+  .err {
+    background: rgba(242, 132, 130, 0.14);
+    border: 1px solid rgba(242, 132, 130, 0.4);
+    color: #F9C7C6;
+    padding: 8px 10px;
+    border-radius: 11px;
+    font-size: 11.5px;
+  }
+  .burst {
+    position: absolute;
+    left: 50%;
+    top: 40%;
+    border-radius: 99px;
+    pointer-events: none;
+    z-index: 80;
+    animation: burst 0.85s ease-out forwards;
+  }
+  @keyframes burst {
+    0% { transform: translate(0, 0) scale(0.2); opacity: 1; }
+    100% { transform: translate(var(--dx), var(--dy)) scale(1); opacity: 0; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="phone" id="phone">
+    <div class="orb orb1"></div>
+    <div class="orb orb2"></div>
+    <div class="orb orb3"></div>
+    <div class="toast" id="toast"></div>
+    <div class="statusbar"><span>15:08</span><span>DuoVibe</span><span>5G 100%</span></div>
+    <div id="view" style="flex:1;display:flex;flex-direction:column;min-height:0;overflow:hidden;"></div>
+    <div id="modal"></div>
+    <div id="chrome"></div>
+  </div>
+</div>
+
+<script>
+(function () {
+  var AVATARS = ['✨','🦋','💗','🔥','🌙','👑','🫶','🍓','⚡','🎧','🌹','💫'];
+  var CATS = ['All','Fun','Deep','Flirty','Memories','Hot Takes','Dreams','Childhood','Secret'];
+  var AUD_LABEL = {
+    'female-bff': 'Female Bestie',
+    'male-bff': 'Male Bestie',
+    'couple': 'Couple Vibe',
+    'deep': 'Late Night Deep'
+  };
+
+  var CURATED = [
+    {id:'fb1',a:'female-bff',c:'Fun',t:'What tiny trend we tried together still makes you laugh out loud?'},
+    {id:'fb2',a:'female-bff',c:'Memories',t:'What was the exact moment you knew I was your real ride-or-die bestie?'},
+    {id:'fb3',a:'female-bff',c:'Deep',t:'When you feel overwhelmed, what is the one thing I do that calms you down?'},
+    {id:'fb4',a:'female-bff',c:'Secret',t:'Who was your most embarrassing secret crush that nobody else knows?'},
+    {id:'fb5',a:'female-bff',c:'Hot Takes',t:'What is your most unapologetic opinion about modern dating?'},
+    {id:'fb6',a:'female-bff',c:'Dreams',t:'If we dropped everything for a 10-day trip next month, where are we going?'},
+    {id:'fb7',a:'female-bff',c:'Flirty',t:'What is the funniest pickup line someone ever actually used on you?'},
+    {id:'mb1',a:'male-bff',c:'Fun',t:'What is the dumbest idea we hyped each other up to actually try?'},
+    {id:'mb2',a:'male-bff',c:'Memories',t:'What funniest late-night moment do we still bring up every few months?'},
+    {id:'mb3',a:'male-bff',c:'Deep',t:'What is something guys rarely admit they stress about lately?'},
+    {id:'mb4',a:'male-bff',c:'Secret',t:'What bold text did you almost send, then panicked and deleted?'},
+    {id:'mb5',a:'male-bff',c:'Hot Takes',t:'What overrated movie, game, or food spot do you refuse to pretend to love?'},
+    {id:'mb6',a:'male-bff',c:'Dreams',t:'If we got a surprise bonus tomorrow, what crazy road trip are we starting?'},
+    {id:'cp1',a:'couple',c:'Memories',t:'What tiny detail about our first real hangout do you still remember clearly?'},
+    {id:'cp2',a:'couple',c:'Flirty',t:'What little habit or look of mine instantly makes you smile or blush?'},
+    {id:'cp3',a:'couple',c:'Deep',t:'When do you feel the safest and most understood with me?'},
+    {id:'cp4',a:'couple',c:'Dreams',t:'Describe one slow Sunday morning in our dream life together.'},
+    {id:'cp5',a:'couple',c:'Secret',t:'What was the exact second you caught feelings before admitting it?'},
+    {id:'dp1',a:'deep',c:'Deep',t:'What version of yourself are you currently outgrowing right now?'},
+    {id:'dp2',a:'deep',c:'Secret',t:'What unspoken thought keeps returning right before you sleep?'},
+    {id:'dp3',a:'deep',c:'Dreams',t:'If money and fear vanished for a year, what would you chase first?'}
+  ];
+
+  var OPENERS = {
+    'female-bff':['Honestly bestie,','Between just us girls,','No filter:','Be super real—'],
+    'male-bff':['Real talk bro,','No cap—','Between us:','Zero judgment:'],
+    'couple':['Just you and me:','Be honest love—','Heart-to-heart:','Quick vibe check—'],
+    'deep':['When the room goes quiet,','Deep down,','Looking back clearly,','Truly speaking,']
+  };
+  var CORES = {
+    'Fun':['what random talent would you crush at','which chaotic side-quest would you drag me into'],
+    'Deep':['what quiet lesson took you longest to accept','when do you feel most like your real self'],
+    'Flirty':['what tiny gesture instantly gives you butterflies','what compliment lives rent-free in your head'],
+    'Memories':['what unplanned day became a favorite memory','what song teleports you back to a great summer'],
+    'Hot Takes':['what popular trend is totally overrated','what texting habit should be banned forever'],
+    'Dreams':['what city would you visit if flights were free','what memory should we make before the year ends'],
+    'Childhood':['what cartoon shaped your humor most','what childhood snack tastes like pure nostalgia'],
+    'Secret':['what guilty-pleasure song do you keep low-key','what harmless plot twist have you never fully told']
+  };
+
+  var GAMES = [
+    {id:'guess-my-vibe',title:'Guess My Vibe',short:'Guess Vibe',badge:'MOST LOVED',icon:'✨',desc:'Answer yours & guess theirs at the exact same time.'},
+    {id:'this-or-that',title:'This or That Sync',short:'This/That',badge:'SWIPE GAME',icon:'⇄',desc:'Fast binary picks to test your instant alignment.'},
+    {id:'whos-more-likely',title:"Who's More Likely?",short:'Most Likely',badge:'PARTY HIT',icon:'👥',desc:'Vote for each other simultaneously & reveal!'},
+    {id:'would-you-rather',title:'Would You Rather',short:'Rather',badge:'SPICY & FUN',icon:'🔥',desc:'Tough dilemmas, zero backing out.'},
+    {id:'rate-it',title:'Read My Score (1–10)',short:'Rate 1–10',badge:'SYNC TEST',icon:'🎚️',desc:'Rate it & predict their exact number.'},
+    {id:'truth-or-dare',title:'Truth or Dare Live',short:'Truth/Dare',badge:'LATE NIGHT',icon:'💗',desc:'Pick your fate together each round.'}
+  ];
+
+  var S = {
+    authMode: 'signup',
+    authErr: '',
+    pendingEmail: null,
+    user: null,
+    onb: { name:'Ananya', gender:'female', vibe:'both', avatar:'🦋' },
+    tab: 'home',
+    qTab: 'female-bff',
+    qCat: 'All',
+    deck: [],
+    qIdx: 0,
+    genCount: 0,
+    seen: {},
+    favs: [],
+    customQ: [],
+    stats: { swiped:0, played:0, streak:1 },
+    seenGame: {},
+    room: null,
+    modal: null,
+    cfg: { gameType:'guess-my-vibe', playMode:'online', rounds:3, partner:'Aria' },
+    ui: { self:'', guess:'', sSelf:7, sGuess:7, turn:0, shield:false },
+    lastBack: 0,
+    tTimer: null
+  };
+
+  function esc(v) {
+    return String(v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+  function toast(msg) {
+    var el = document.getElementById('toast');
+    if (!el) return;
+    el.textContent = msg;
+    el.className = 'toast show';
+    clearTimeout(S.tTimer);
+    S.tTimer = setTimeout(function(){ el.className = 'toast'; }, 2200);
+  }
+  function confetti() {
+    var p = document.getElementById('phone');
+    if (!p) return;
+    for (var i=0; i<16; i++) {
+      var d = document.createElement('span');
+      var ang = (i / 16) * Math.PI * 2;
+      var dist = 70 + (i % 3) * 28;
+      d.className = 'burst';
+      d.style.width = (i % 2 ? 7 : 9) + 'px';
+      d.style.height = d.style.width;
+      d.style.background = i % 3 === 0 ? '#F5CDB8' : (i % 3 === 1 ? '#D98C8E' : '#FCE4D6');
+      d.style.setProperty('--dx', Math.round(Math.cos(ang)*dist) + 'px');
+      d.style.setProperty('--dy', Math.round(Math.sin(ang)*dist - 14) + 'px');
+      p.appendChild(d);
+      setTimeout((function(node){ return function(){ if (node.parentNode) node.parentNode.removeChild(node); }; })(d), 900);
+    }
+  }
+  function validEmail(e) {
+    return /^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/.test(String(e).trim());
+  }
+  function randCode() {
+    var ch = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', s = '';
+    for (var i=0;i<6;i++) s += ch[Math.floor(Math.random()*ch.length)];
+    return s;
+  }
+  function genMore(aud, cat, count) {
+    var out = [], cats = ['Fun','Deep','Flirty','Memories','Hot Takes','Dreams','Childhood','Secret'];
+    var tries = 0;
+    while (out.length < count && tries < count * 15) {
+      tries++;
+      var c = cat === 'All' ? cats[Math.floor(Math.random()*cats.length)] : cat;
+      var op = OPENERS[aud][Math.floor(Math.random()*OPENERS[aud].length)];
+      var co = CORES[c][Math.floor(Math.random()*CORES[c].length)];
+      var txt = op + ' ' + co + '?';
+      if (S.seen[txt]) continue;
+      S.seen[txt] = true;
+      out.push({ id:'g_'+Date.now()+'_'+out.length+'_'+Math.floor(Math.random()*999), a:aud, c:c, t:txt, gen:true });
+    }
+    return out;
+  }
+  function buildDeck() {
+    if (S.qTab === 'saved') return;
+    var base = S.customQ.concat(CURATED).filter(function(q){
+      return q.a === S.qTab && (S.qCat === 'All' || q.c === S.qCat);
+    });
+    S.seen = {};
+    for (var i=0;i<base.length;i++) S.seen[base[i].t] = true;
+    var extra = genMore(S.qTab, S.qCat, Math.max(6, 10 - base.length));
+    S.deck = base.concat(extra);
+    S.qIdx = 0;
+  }
+  function shuffleArr(a) {
+    var copy = a.slice();
+    for (var i = copy.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var tmp = copy[i]; copy[i] = copy[j]; copy[j] = tmp;
+    }
+    return copy;
+  }
+  function pickFresh(gt, pool, keyFn, n) {
+    if (!S.seenGame[gt]) S.seenGame[gt] = {};
+    var seen = S.seenGame[gt];
+    var unseen = shuffleArr(pool.filter(function(item){ return !seen[keyFn(item)]; }));
+    var chosen;
+    if (unseen.length >= n) {
+      chosen = unseen.slice(0, n);
+    } else {
+      chosen = unseen.slice();
+      var chosenMap = {};
+      for (var i=0;i<chosen.length;i++) chosenMap[keyFn(chosen[i])] = true;
+      S.seenGame[gt] = {};
+      seen = S.seenGame[gt];
+      var refill = shuffleArr(pool.filter(function(item){ return !chosenMap[keyFn(item)]; }));
+      chosen = chosen.concat(refill).slice(0, n);
+    }
+    for (var k=0;k<chosen.length;k++) seen[keyFn(chosen[k])] = true;
+    return chosen;
+  }
+  function makeRounds(gt, n, hName, pName) {
+    var arr = [];
+    if (gt === 'guess-my-vibe') {
+      arr = [
+        {prompt:'Ideal Friday night energy?', options:['Late-night drive','Movie marathon','Loud café','Music / gaming'], kind:'choice-guess', sub:'Pick yours & guess theirs'},
+        {prompt:'Comfort food emergency?', options:['Loaded pizza','Spicy noodles','Ice cream tub','Street snacks'], kind:'choice-guess', sub:'Pick yours & guess theirs'},
+        {prompt:'Dream vacation vibe?', options:['Mountain cabin','Sunset beach','Neon city','Road trip'], kind:'choice-guess', sub:'Pick yours & guess theirs'},
+        {prompt:'Texting style?', options:['Instant replier','Voice notes','Meme sender','Replies later'], kind:'choice-guess', sub:'Pick yours & guess theirs'},
+        {prompt:'First thing checked in the morning?', options:['Messages','Music / reels','Sleep more','Notifications'], kind:'choice-guess', sub:'Pick yours & guess theirs'},
+        {prompt:'Biggest instant mood lifter?', options:['Favorite song','Food surprise','Deep call','Long nap'], kind:'choice-guess', sub:'Pick yours & guess theirs'},
+        {prompt:'Preferred weather mood?', options:['Rainy midnight','Golden sunset','Crisp breeze','Sunny morning'], kind:'choice-guess', sub:'Pick yours & guess theirs'},
+        {prompt:'Best surprise gift?', options:['Handwritten note','Surprise hangout','Snack box','Handmade gift'], kind:'choice-guess', sub:'Pick yours & guess theirs'},
+        {prompt:'Go-to drink when vibing?', options:['Iced coffee','Fresh smoothie','Hot chocolate','Mocktail'], kind:'choice-guess', sub:'Pick yours & guess theirs'},
+        {prompt:'Phone battery hits 5%—reaction?', options:['Panic now','Lower light','Text bye','Accept fate'], kind:'choice-guess', sub:'Pick yours & guess theirs'},
+        {prompt:'Movie genre never skipped?', options:['Thriller','Rom-com','Sci-fi','Comedy chaos'], kind:'choice-guess', sub:'Pick yours & guess theirs'},
+        {prompt:'Ideal Sunday afternoon?', options:['Cafe hopping','Show binge','Rainy nap','Hobby time'], kind:'choice-guess', sub:'Pick yours & guess theirs'}
+      ];
+      return pickFresh(gt, arr, function(x){ return x.prompt; }, n);
+    } else if (gt === 'this-or-that') {
+      arr = [
+        {prompt:'Morning Coffee or Iced Matcha?', options:['Morning Coffee','Iced Matcha'], kind:'binary-match', sub:'Daily Fuel'},
+        {prompt:'Late Night Drive or Movie Marathon?', options:['Late Night Drive','Movie Marathon'], kind:'binary-match', sub:'Night Vibe'},
+        {prompt:'Ocean Waves or Mountain Stars?', options:['Ocean Waves','Mountain Stars'], kind:'binary-match', sub:'Escape'},
+        {prompt:'Sweet Dessert or Spicy Snacks?', options:['Sweet Dessert','Spicy Snacks'], kind:'binary-match', sub:'Cravings'},
+        {prompt:'Call 1 Hour or Text All Day?', options:['Call 1 Hour','Text All Day'], kind:'binary-match', sub:'Chat Style'},
+        {prompt:'Street Food or Fancy Dinner?', options:['Street Food','Fancy Dinner'], kind:'binary-match', sub:'Dinner'},
+        {prompt:'Cats or Dogs?', options:['Cats','Dogs'], kind:'binary-match', sub:'Pets'},
+        {prompt:'Sunrise Chaser or Midnight Owl?', options:['Sunrise Chaser','Midnight Owl'], kind:'binary-match', sub:'Sleep'},
+        {prompt:'Polaroid Prints or Digital Photos?', options:['Polaroid Prints','Digital Photos'], kind:'binary-match', sub:'Memories'},
+        {prompt:'Comedy Show or Live Concert?', options:['Comedy Show','Live Concert'], kind:'binary-match', sub:'Night Out'},
+        {prompt:'Winter Hoodies or Summer Shades?', options:['Winter Hoodies','Summer Shades'], kind:'binary-match', sub:'Season'},
+        {prompt:'Chocolate Cake or Cheesecake?', options:['Chocolate Cake','Cheesecake'], kind:'binary-match', sub:'Dessert'}
+      ];
+      return pickFresh(gt, arr, function(x){ return x.prompt; }, n);
+    } else if (gt === 'whos-more-likely') {
+      var list = [
+        'cry first at a wholesome movie ending?',
+        'say "5 minutes away" before getting dressed?',
+        'plan the best surprise hangout out of nowhere?',
+        'accidentally send a risky text to the wrong chat?',
+        'fall asleep 10 minutes into a movie night?',
+        'forget where their phone is while holding it?',
+        'start a chaotic late-night debate over nothing?',
+        'overthink a 2-word text message for 30 minutes?',
+        'adopt a stray pet within five minutes?',
+        'stay awake scrolling reels until 4 AM?',
+        'burst out laughing during a serious moment?',
+        'order two dishes because they couldn’t choose one?'
+      ];
+      return pickFresh(gt, list, function(x){ return x; }, n).map(function(p){
+        return {prompt:'Who is more likely to ' + p, options:[hName,pName], kind:'player-vote', sub:'Vote together'};
+      });
+    } else if (gt === 'would-you-rather') {
+      arr = [
+        {prompt:'Would you rather...', options:['Read each other’s minds (10 min)','Swap phones (10 min)'], kind:'binary-match', sub:'No skipping'},
+        {prompt:'Would you rather...', options:['Relive our funniest memory','Fast-forward to our dream trip'], kind:'binary-match', sub:'No skipping'},
+        {prompt:'Would you rather...', options:['Midnight food run','Handwritten surprise letter'], kind:'binary-match', sub:'No skipping'},
+        {prompt:'Would you rather...', options:['48 hours without phones on a trip','All-nighter under the stars'], kind:'binary-match', sub:'No skipping'},
+        {prompt:'Would you rather...', options:['Always pick the movie','Always control the car playlist'], kind:'binary-match', sub:'No skipping'},
+        {prompt:'Would you rather...', options:['Travel 5 years to the past','Peek 5 years into the future'], kind:'binary-match', sub:'No skipping'},
+        {prompt:'Would you rather...', options:['Win a free beach villa weekend','Front-row dream concert tickets'], kind:'binary-match', sub:'No skipping'},
+        {prompt:'Would you rather...', options:['Give up coffee/tea for a month','Give up late-night snacks'], kind:'binary-match', sub:'No skipping'},
+        {prompt:'Would you rather...', options:['Glass mountain cabin','Neon downtown loft'], kind:'binary-match', sub:'No skipping'}
+      ];
+      return pickFresh(gt, arr, function(x){ return x.options.join('|'); }, n);
+    } else if (gt === 'rate-it') {
+      var rates = [
+        'How romantic are you honestly?',
+        'How chaotic is your sleep schedule?',
+        'How fast do you forgive someone you care about?',
+        'How good are you at keeping a surprise secret?',
+        'How obsessed are you with 2 AM deep talks?',
+        'How stubborn are you during a friendly debate?',
+        'How dramatic do you get when you’re hungry?',
+        'How loyal are you to your inner circle?',
+        'How good is your memory for small details?',
+        'How confident are you in your music playlist?',
+        'How adventurous are you with trying new food?',
+        'How addicted are you to checking your phone?'
+      ];
+      return pickFresh(gt, rates, function(x){ return x; }, n).map(function(p){
+        return {prompt:p, options:['1','2','3','4','5','6','7','8','9','10'], kind:'slider-guess', sub:'Slide 1–10 & guess theirs'};
+      });
+    } else {
+      arr = [
+        {prompt:'Pick your card for this round', options:['Truth','Dare'], kind:'truth-dare', sub:'Truth or Dare', truth:'What was your first impression of me?', dare:'Give a dramatic 5-second voice compliment!'},
+        {prompt:'Pick your card for this round', options:['Truth','Dare'], kind:'truth-dare', sub:'Truth or Dare', truth:'What tiny habit of mine makes you smile?', dare:'Do your best impression of me when excited!'},
+        {prompt:'Pick your card for this round', options:['Truth','Dare'], kind:'truth-dare', sub:'Truth or Dare', truth:'Which song reminds you of us?', dare:'Show your 3rd most recent non-private photo!'},
+        {prompt:'Pick your card for this round', options:['Truth','Dare'], kind:'truth-dare', sub:'Truth or Dare', truth:'What bold question have you wanted to ask me?', dare:'Lip-sync a chorus for 10 seconds like a music video!'},
+        {prompt:'Pick your card for this round', options:['Truth','Dare'], kind:'truth-dare', sub:'Truth or Dare', truth:'What is the funniest white lie you told this month?', dare:'Describe the other person using only 3 movie titles!'},
+        {prompt:'Pick your card for this round', options:['Truth','Dare'], kind:'truth-dare', sub:'Truth or Dare', truth:'Who was your very first celebrity crush?', dare:'Maintain eye contact for 10 seconds without laughing!'}
+      ];
+      return pickFresh(gt, arr, function(x){ return x.truth; }, n);
+    }
+  }
+
+  function backPress() {
+    if (S.modal) { S.modal = null; render(); return; }
+    if (!S.user) { toast('Already on Login screen'); return; }
+    if (S.tab !== 'home') { S.tab = 'home'; render(); return; }
+    var now = Date.now();
+    if (now - S.lastBack < 2000) { S.lastBack = 0; toast('App would exit now (Android back)'); }
+    else { S.lastBack = now; toast('Press back again to exit DuoVibe'); }
+  }
+
+  function scoreRound(r) {
+    var cur = r.rounds[r.round];
+    var ans = r.answers[r.round] || {};
+    var p1 = r.players[0], p2 = r.players[1];
+    var a1 = ans[p1.id], a2 = ans[p2.id];
+    if (!a1 || !a2) return;
+    if (cur.kind === 'choice-guess') {
+      if (a1.guess === a2.self) p1.score += 100;
+      if (a2.guess === a1.self) p2.score += 100;
+      if (a1.self === a2.self) { p1.score += 25; p2.score += 25; }
+    } else if (cur.kind === 'binary-match' || cur.kind === 'player-vote') {
+      if (a1.self === a2.self) { p1.score += 100; p2.score += 100; }
+      else { p1.score += 20; p2.score += 20; }
+    } else if (cur.kind === 'slider-guess') {
+      p1.score += Math.max(10, 100 - Math.abs(Number(a1.guess) - Number(a2.self)) * 18);
+      p2.score += Math.max(10, 100 - Math.abs(Number(a2.guess) - Number(a1.self)) * 18);
+    } else {
+      p1.score += 50; p2.score += 50;
+    }
+  }
+
+  function htmlAuth() {
+    var s = S.authMode === 'signup';
+    return '<div class="screen" style="display:flex;flex-direction:column;justify-content:center;">' +
+      '<div style="text-align:center;margin-bottom:20px;">' +
+        '<div class="rg-grad" style="width:58px;height:58px;border-radius:19px;display:inline-flex;align-items:center;justify-content:center;font-size:26px;">✨</div>' +
+        '<h1 class="rg-text" style="font-size:34px;font-weight:800;margin-top:10px;">DuoVibe</h1>' +
+        '<p style="font-size:12.5px;color:#C4B2C4;margin-top:5px;">Play live guessing games &amp; unlock unlimited questions for your best friend or partner</p>' +
+      '</div>' +
+      '<div class="glass" style="border-radius:26px;padding:18px;">' +
+        '<div class="g2" style="background:rgba(0,0,0,.3);padding:4px;border-radius:14px;margin-bottom:14px;">' +
+          '<button id="t-sup" style="padding:8px;border-radius:11px;font-size:12.5px;font-weight:700;' + (s ? 'background:linear-gradient(135deg,#F5CDB8,#D98C8E,#AD5E73);color:#1A0E16;' : 'color:#B9A8B8;') + '">Create Account</button>' +
+          '<button id="t-lin" style="padding:8px;border-radius:11px;font-size:12.5px;font-weight:700;' + (!s ? 'background:linear-gradient(135deg,#F5CDB8,#D98C8E,#AD5E73);color:#1A0E16;' : 'color:#B9A8B8;') + '">Sign In</button>' +
+        '</div>' +
+        '<form id="f-auth">' +
+          '<label class="lbl">Valid Email ID</label>' +
+          '<input class="inp" id="i-email" type="email" value="ananya@gmail.com" placeholder="you@gmail.com" />' +
+          '<div class="mt10"><label class="lbl">Password</label>' +
+          '<input class="inp" id="i-pass" type="password" value="123456" placeholder="At least 6 characters" /></div>' +
+          (S.authErr ? '<div class="err mt10">' + esc(S.authErr) + '</div>' : '') +
+          '<button class="btn-main mt14" type="submit">' + (s ? 'Continue with Email →' : 'Sign In →') + '</button>' +
+        '</form>' +
+        '<div style="text-align:center;font-size:10px;color:#9C8BA0;margin:12px 0;">— OR —</div>' +
+        '<button class="btn-sub" id="b-google">G &nbsp;Continue with Google</button>' +
+      '</div>' +
+    '</div>';
+  }
+
+  function htmlOnb() {
+    var o = S.onb;
+    var avHtml = AVATARS.map(function(a){
+      return '<button class="avbtn ' + (o.avatar===a?'on':'') + '" data-av="' + a + '">' + a + '</button>';
+    }).join('');
+    var genHtml = [['female','Female'],['male','Male'],['non-binary','Non-binary'],['prefer-not-to-say','Skip']].map(function(g){
+      return '<button class="chip ' + (o.gender===g[0]?'on':'') + '" data-gen="' + g[0] + '" style="padding:9px;border-radius:12px;">' + g[1] + '</button>';
+    }).join('');
+    var vibeHtml = [['best-friend','Besties'],['couple','Couple'],['both','Both']].map(function(v){
+      return '<button class="chip ' + (o.vibe===v[0]?'on':'') + '" data-vibe="' + v[0] + '" style="padding:9px;border-radius:12px;">' + v[1] + '</button>';
+    }).join('');
+    return '<div class="screen" style="display:flex;flex-direction:column;justify-content:center;">' +
+      '<div style="text-align:center;margin-bottom:14px;"><span class="badge">ALMOST READY</span>' +
+      '<h1 style="font-size:26px;font-weight:800;margin-top:8px;">Tell us about <span class="rg-text">you</span></h1>' +
+      '<p style="font-size:11px;color:#B9A8B8;margin-top:4px;">' + esc(S.pendingEmail) + '</p></div>' +
+      '<div class="glass" style="border-radius:26px;padding:16px;">' +
+        '<label class="lbl">Pick your vibe badge</label>' +
+        '<div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px;">' + avHtml + '</div>' +
+        '<label class="lbl">Your Name</label>' +
+        '<input class="inp" id="o-name" value="' + esc(o.name) + '" />' +
+        '<div class="mt10"><label class="lbl">Gender</label><div class="g2">' + genHtml + '</div></div>' +
+        '<div class="mt10"><label class="lbl">Playing with</label><div class="g3">' + vibeHtml + '</div></div>' +
+        '<button class="btn-main mt14" id="o-go">Enter DuoVibe →</button>' +
+      '</div>' +
+    '</div>';
+  }
+
+  function htmlHome() {
+    var u = S.user;
+    var resume = S.room && S.room.status !== 'finished';
+    var tiles = [
+      ['female-bff','🦋','Female Bestie','For her · unlimited'],
+      ['male-bff','⚡','Male Bestie','For him · unlimited'],
+      ['couple','💗','Couples Deck','Cute, deep & flirty'],
+      ['deep','🌙','Late Night','2 AM real talks']
+    ].map(function(x){
+      return '<button class="glass" data-aud="' + x[0] + '" style="border-radius:20px;padding:13px;text-align:left;">' +
+        '<div style="font-size:21px;margin-bottom:5px;">' + x[1] + '</div>' +
+        '<div style="font-size:13.5px;font-weight:800;">' + x[2] + '</div>' +
+        '<div style="font-size:10px;color:#C8B8CA;margin-top:2px;">' + x[3] + '</div>' +
+      '</button>';
+    }).join('');
+    return '<div class="screen">' +
+      '<div class="between mb10">' +
+        '<div><div class="eye">Welcome back</div><h1 style="font-size:22px;font-weight:800;">Hey, <span class="rg-text">' + esc(u.name) + '</span> ' + u.avatar + '</h1></div>' +
+        '<span class="badge">🔥 ' + S.stats.streak + 'd streak</span>' +
+      '</div>' +
+      (resume ? '<button id="h-resume" class="rg-grad" style="width:100%;border-radius:18px;padding:1px;margin-bottom:10px;text-align:left;"><div class="between" style="background:#160F1D;border-radius:17px;padding:10px 13px;color:#FAF2EE;"><div><div class="eye">Continue Live Game</div><div style="font-size:12.5px;font-weight:700;">Code ' + S.room.code + ' · Round ' + (S.room.round+1) + '/' + S.room.total + '</div></div><span style="color:#F5CDB8;">▶</span></div></button>' : '') +
+      '<div class="g2">' +
+        '<button class="glass" id="h-create" style="border-radius:22px;padding:13px;text-align:left;"><div class="rg-grad" style="width:38px;height:38px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:18px;margin-bottom:8px;">✨</div><div style="font-size:14px;font-weight:800;">Create Room</div><div style="font-size:10.5px;color:#B9A8B8;">Get invite code</div></button>' +
+        '<button class="glass" id="h-join" style="border-radius:22px;padding:13px;text-align:left;"><div class="soft" style="width:38px;height:38px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:17px;margin-bottom:8px;">🔑</div><div style="font-size:14px;font-weight:800;">Join by Code</div><div style="font-size:10.5px;color:#B9A8B8;">6-char code</div></button>' +
+      '</div>' +
+      '<div class="glass mt12" style="border-radius:24px;padding:14px;">' +
+        '<div class="between"><span class="badge">💬 ASK RIGHT NOW</span><span style="font-size:10.5px;color:#B9A8B8;">∞ Unlimited</span></div>' +
+        '<p style="font-size:15.5px;font-weight:700;line-height:1.35;margin:10px 0;">“If we had one completely free midnight with no rules tomorrow, what are we doing first?”</p>' +
+        '<button id="h-q" style="font-size:12px;font-weight:800;color:#F5CDB8;">Swipe unlimited questions →</button>' +
+      '</div>' +
+      '<div class="between mt14 mb8"><h2 style="font-size:15.5px;font-weight:800;">Questions Dashboard</h2><button id="h-allq" style="font-size:11.5px;font-weight:700;color:#E2A198;">Open All</button></div>' +
+      '<div class="g2">' + tiles + '</div>' +
+      '<div class="g3 mt12">' +
+        '<div class="soft" style="border-radius:14px;padding:9px;text-align:center;"><div class="rg-text" style="font-size:17px;font-weight:800;">' + S.stats.swiped + '</div><div style="font-size:9.5px;color:#B9A8B8;">Swiped</div></div>' +
+        '<div class="soft" style="border-radius:14px;padding:9px;text-align:center;"><div class="rg-text" style="font-size:17px;font-weight:800;">' + S.favs.length + '</div><div style="font-size:9.5px;color:#B9A8B8;">Saved</div></div>' +
+        '<div class="soft" style="border-radius:14px;padding:9px;text-align:center;"><div class="rg-text" style="font-size:17px;font-weight:800;">' + S.stats.played + '</div><div style="font-size:9.5px;color:#B9A8B8;">Games</div></div>' +
+      '</div>' +
+    '</div>';
+  }
+
+  function htmlGames() {
+    var list = GAMES.map(function(g){
+      return '<button class="glass" data-game="' + g.id + '" style="width:100%;border-radius:22px;padding:12px;display:flex;align-items:center;gap:11px;text-align:left;margin-bottom:9px;">' +
+        '<div class="rg-grad" style="width:44px;height:44px;border-radius:14px;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:20px;">' + g.icon + '</div>' +
+        '<div style="flex:1;min-width:0;"><div class="row" style="gap:6px;flex-wrap:wrap;"><strong style="font-size:14px;">' + g.title + '</strong><span class="badge" style="font-size:8px;padding:2px 6px;">' + g.badge + '</span></div>' +
+        '<div style="font-size:11px;color:#B9A8B8;margin-top:3px;">' + g.desc + '</div></div>' +
+        '<span style="color:#A997AE;font-size:18px;">›</span></button>';
+    }).join('');
+    return '<div class="screen"><div class="eye">6 Live Sync Games</div><h1 style="font-size:22px;font-weight:800;margin-bottom:4px;">Play Together</h1>' +
+      '<p style="font-size:11.5px;color:#B9A8B8;margin-bottom:12px;">Create a room with an invite code or play Pass &amp; Play.</p>' + list + '</div>';
+  }
+
+  function htmlQuestions() {
+    if (S.qTab !== 'saved' && S.deck.length - S.qIdx < 4) {
+      var more = genMore(S.qTab, S.qCat, 6);
+      S.deck = S.deck.concat(more);
+      S.genCount += more.length;
+    }
+    var tabs = [['female-bff','For Her'],['male-bff','For Him'],['couple','Couples'],['deep','Deep'],['saved','Saved' + (S.favs.length?' ('+S.favs.length+')':'')]].map(function(t){
+      return '<button class="pill ' + (S.qTab===t[0]?'on':'') + '" data-qt="' + t[0] + '">' + t[1] + '</button>';
+    }).join('');
+
+    if (S.qTab === 'saved') {
+      var items = S.favs.length ? S.favs.map(function(q){
+        return '<div class="glass" style="border-radius:18px;padding:12px;margin-bottom:9px;">' +
+          '<div class="between mb8"><span class="badge">' + AUD_LABEL[q.a] + ' · ' + q.c + '</span><button data-rm="' + q.id + '" style="font-size:11px;color:#F28482;font-weight:700;">Remove</button></div>' +
+          '<div style="font-size:13.5px;line-height:1.4;">' + esc(q.t) + '</div></div>';
+      }).join('') : '<div class="glass" style="border-radius:22px;padding:26px;text-align:center;margin-top:20px;"><div style="font-size:30px;">💗</div><h3 style="margin-top:8px;">No saved questions yet</h3><p style="font-size:11.5px;color:#B9A8B8;margin-top:4px;">Swipe right on any question card to save it here!</p></div>';
+      return '<div class="screen-deck"><div class="between mb8"><div><div class="eye">∞ Unlimited Questions</div><h1 style="font-size:21px;font-weight:800;">Ask Dashboard</h1></div>' +
+        '<button class="rg-grad" id="q-add" style="width:36px;height:36px;border-radius:12px;font-size:20px;font-weight:800;">+</button></div>' +
+        '<div class="hscroll mb8">' + tabs + '</div><div style="flex:1;overflow-y:auto;">' + items + '</div></div>';
+    }
+
+    var cats = CATS.map(function(c){ return '<button class="chip ' + (S.qCat===c?'on':'') + '" data-qc="' + c + '">' + c + '</button>'; }).join('');
+    var vis = S.deck.slice(S.qIdx, S.qIdx + 3);
+    var cards = '';
+    for (var i = vis.length - 1; i >= 0; i--) {
+      var q = vis[i];
+      var isTop = i === 0;
+      var sc = 1 - i * 0.045;
+      var ty = i * 11;
+      var op = 1 - i * 0.24;
+      cards += '<div class="card" ' + (isTop ? 'id="topcard"' : '') + ' style="z-index:' + (20-i) + ';transform:translate3d(0,' + ty + 'px,0) scale(' + sc + ');opacity:' + op + ';">' +
+        (isTop ? '<div class="stamp st-save" id="st-save">♥ SAVE</div><div class="stamp st-next" id="st-next">NEXT →</div>' : '') +
+        '<div class="between"><div class="row" style="gap:6px;"><span class="badge">' + AUD_LABEL[q.a] + '</span><span class="chip" style="padding:3px 8px;font-size:9.5px;">' + q.c + '</span></div><span>' + (q.gen?'✨':'') + '</span></div>' +
+        '<div style="font-size:20px;font-weight:700;line-height:1.32;margin:auto 0;padding:10px 0;">' + esc(q.t) + '</div>' +
+        '<div class="between" style="border-top:1px solid rgba(245,205,184,0.14);padding-top:9px;font-size:10px;color:#B9A8B8;"><span>← Slide left for next</span><span style="color:#F5CDB8;">Slide right to save →</span></div>' +
+      '</div>';
+    }
+
+    return '<div class="screen-deck">' +
+      '<div class="between mb8"><div><div class="eye">∞ Unlimited Questions</div><h1 style="font-size:21px;font-weight:800;">Ask Dashboard</h1></div>' +
+      '<button class="rg-grad" id="q-add" style="width:36px;height:36px;border-radius:12px;font-size:20px;font-weight:800;">+</button></div>' +
+      '<div class="hscroll mb8">' + tabs + '</div>' +
+      '<div class="hscroll">' + cats + '</div>' +
+      '<div class="deck">' + cards + '</div>' +
+      '<div class="row" style="justify-content:center;gap:12px;">' +
+        '<button class="cbtn" id="q-prev" ' + (S.qIdx===0?'style="opacity:.35"':'') + '>↩</button>' +
+        '<button class="cbtn" id="q-copy">⧉</button>' +
+        '<button class="cbtn big" id="q-save">♥</button>' +
+        '<button class="cbtn" id="q-next">→</button>' +
+      '</div>' +
+      '<div class="between mt10" style="font-size:10.5px;color:#A997AE;"><span>Asked #' + (S.qIdx+1) + (S.genCount?' · +'+S.genCount+' generated':'') + '</span>' +
+      '<button id="q-fresh" style="color:#F5CDB8;font-weight:800;">✨ Fresh Batch</button></div>' +
+    '</div>';
+  }
+
+  function htmlRoom() {
+    var r = S.room;
+    if (!r) {
+      return '<div class="screen"><div class="eye">Multiplayer Sync</div><h1 style="font-size:22px;font-weight:800;">Game Room</h1>' +
+        '<p style="font-size:11.5px;color:#B9A8B8;margin:4px 0 12px;">Create a room &amp; share the code, or join one right now.</p>' +
+        '<div class="glass" style="border-radius:24px;padding:16px;margin-bottom:12px;">' +
+          '<h3 style="font-size:15px;font-weight:800;">Join with Invitation Code</h3>' +
+          '<input class="inp mt10" id="r-join-in" maxlength="6" placeholder="A B 7 K 9 P" style="text-align:center;font-size:20px;font-weight:800;letter-spacing:.22em;text-transform:uppercase;" />' +
+          '<button class="btn-main mt10" id="r-join-go">Join Room</button>' +
+        '</div>' +
+        '<div class="glass" style="border-radius:24px;padding:16px;">' +
+          '<h3 style="font-size:15px;font-weight:800;margin-bottom:10px;">Create a New Room</h3>' +
+          '<div class="g2"><button class="btn-sub" id="r-new-on">📶 Online Code</button><button class="btn-sub" id="r-new-pp">📱 Pass &amp; Play</button></div>' +
+        '</div></div>';
+    }
+    var meta = GAMES[0];
+    for (var i=0;i<GAMES.length;i++) if (GAMES[i].id === r.gameType) meta = GAMES[i];
+
+    if (r.status === 'waiting') {
+      var plist = r.players.map(function(p){
+        return '<div class="between" style="padding:10px;border-radius:14px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);margin-bottom:8px;">' +
+          '<div class="row" style="gap:9px;"><span style="font-size:19px;">' + p.avatar + '</span><div><div style="font-size:13px;font-weight:700;">' + esc(p.name) + '</div><div style="font-size:10px;color:#B9A8B8;">' + p.gender + '</div></div></div>' +
+          '<span style="font-size:10px;font-weight:700;color:#6EE7B7;">✓ Ready</span></div>';
+      }).join('');
+      return '<div class="screen">' +
+        '<div class="between mb10"><div><div class="eye">Room Lobby</div><h1 style="font-size:21px;font-weight:800;">' + meta.title + '</h1></div>' +
+        '<button class="soft" id="r-exit" style="padding:7px 11px;border-radius:10px;font-size:11px;">Exit</button></div>' +
+        '<div class="glass" style="border-radius:24px;padding:16px;text-align:center;">' +
+          '<span class="badge">✨ INVITE CODE</span>' +
+          '<div class="rg-text" style="font-size:30px;font-weight:900;letter-spacing:.22em;margin:10px 0 6px;">' + r.code.slice(0,3) + ' ' + r.code.slice(3) + '</div>' +
+          '<div class="g2 mt10"><button class="btn-sub" id="r-copy">⧉ Copy</button><button class="btn-main" id="r-share" style="padding:10px;">↗ Share</button></div>' +
+        '</div>' +
+        '<div class="glass mt12" style="border-radius:24px;padding:14px;">' +
+          '<div class="between mb8" style="font-size:11.5px;font-weight:700;"><span>Players (' + r.players.length + '/2)</span><span style="color:#F5CDB8;">' + r.total + ' Rounds</span></div>' +
+          plist +
+          (r.players.length < 2 ? '<div style="border:1px dashed rgba(245,205,184,0.32);border-radius:14px;padding:12px;text-align:center;"><div style="font-size:11px;color:#C4B2C4;">Waiting for 2nd player...</div><button class="badge mt6" id="r-addbot">+ Test Solo with Preview Partner</button></div>' : '') +
+        '</div>' +
+        '<button class="btn-main mt12" id="r-start" ' + (r.players.length<2?'disabled':'') + '>' + (r.players.length<2?'Waiting for Partner...':'▶ Start Game Together') + '</button>' +
+      '</div>';
+    }
+
+    if (r.status === 'finished') {
+      var p1 = r.players[0], p2 = r.players[1];
+      var sync = Math.min(99, Math.max(58, Math.round(((p1.score+p2.score)/(r.total*160))*100)));
+      var win = p1.score===p2.score ? "It's an iconic tie! 🫶" : ((p1.score>p2.score?p1.name:p2.name) + ' wins this match! 🏆');
+      return '<div class="screen" style="display:flex;flex-direction:column;justify-content:center;">' +
+        '<div class="glass" style="border-radius:28px;padding:22px;text-align:center;">' +
+          '<div style="font-size:36px;">🏆</div>' +
+          '<div class="eye mt6">Game Complete</div>' +
+          '<h1 class="rg-text" style="font-size:28px;font-weight:900;margin-top:4px;">' + sync + '% Vibe Sync!</h1>' +
+          '<p style="font-size:12px;color:#B9A8B8;margin:4px 0 14px;">' + esc(win) + '</p>' +
+          '<div class="g2 mb10">' + r.players.map(function(p){
+            return '<div class="soft" style="border-radius:16px;padding:12px;"><div style="font-size:22px;">' + p.avatar + '</div><div style="font-size:12px;font-weight:700;">' + esc(p.name) + '</div><div class="rg-text" style="font-size:24px;font-weight:900;">' + p.score + '</div></div>';
+          }).join('') + '</div>' +
+          '<button class="btn-main" id="r-again">Play Again</button>' +
+          '<button class="btn-sub mt6" id="r-exit">Back to Games</button>' +
+        '</div></div>';
+    }
+
+    var cur = r.rounds[r.round];
+    var ans = r.answers[r.round] || {};
+
+    if (r.playMode === 'pass-and-play' && S.ui.shield && r.status === 'playing') {
+      return '<div class="screen" style="display:flex;flex-direction:column;justify-content:center;">' +
+        '<div class="glass" style="border-radius:28px;padding:26px;text-align:center;">' +
+          '<div style="font-size:40px;margin-bottom:8px;">' + r.players[1].avatar + '</div>' +
+          '<div class="eye">Pass the Phone</div>' +
+          '<h2 style="font-size:22px;font-weight:800;margin-top:6px;">Hand to ' + esc(r.players[1].name) + '</h2>' +
+          '<p style="font-size:12px;color:#B9A8B8;margin:8px 0 16px;">Player 1’s answer is hidden!</p>' +
+          '<button class="btn-main" id="r-shield">I’m ' + esc(r.players[1].name) + ' — Show My Turn</button>' +
+        '</div></div>';
+    }
+
+    if (r.status === 'revealed') {
+      var rp1 = r.players[0], rp2 = r.players[1];
+      var a1 = ans[rp1.id], a2 = ans[rp2.id];
+      var matched = a1 && a2 && a1.self === a2.self;
+      return '<div class="screen">' +
+        '<div class="between mb10"><span class="eye">Round ' + (r.round+1) + '/' + r.total + ' · Reveal</span><span class="badge">' + r.code + '</span></div>' +
+        '<div class="g2 mb10">' + r.players.map(function(p){ return '<div class="soft between" style="padding:9px 11px;border-radius:13px;font-size:12px;"><span>' + p.avatar + ' ' + esc(p.name) + '</span><strong class="rg-text">' + p.score + '</strong></div>'; }).join('') + '</div>' +
+        '<div class="glass" style="border-radius:26px;padding:16px;text-align:center;">' +
+          '<span class="badge">' + (matched ? '✨ IT’S A MATCH!' : 'REVEALED!') + '</span>' +
+          '<h2 style="font-size:19px;font-weight:800;margin:10px 0 14px;">' + esc(cur.prompt) + '</h2>' +
+          '<div class="g2">' + [[rp1,a1,a2],[rp2,a2,a1]].map(function(t){
+            var p=t[0], a=t[1], ot=t[2];
+            var hit = cur.kind==='choice-guess' && a && ot && a.guess===ot.self;
+            return '<div class="soft" style="border-radius:16px;padding:11px;"><div style="font-size:18px;">' + p.avatar + '</div><div style="font-size:10.5px;color:#C89DA3;font-weight:700;">' + esc(p.name) + '</div><div style="font-size:13.5px;font-weight:800;margin-top:4px;">' + esc(a?a.self:'-') + '</div>' +
+              (a && a.guess ? '<div style="font-size:10px;color:#B9A8B8;border-top:1px solid rgba(255,255,255,.1);margin-top:6px;padding-top:5px;">Guessed: ' + esc(a.guess) + (hit?'<div style="color:#6EE7B7;font-weight:700;">✓ Spot on!</div>':'') + '</div>' : '') + '</div>';
+          }).join('') + '</div>' +
+          (cur.kind === 'truth-dare' ? '<div style="text-align:left;margin-top:10px;font-size:11.5px;"><div class="soft" style="border-radius:12px;padding:9px;margin-bottom:6px;"><strong style="color:#F5CDB8;">TRUTH:</strong> ' + esc(cur.truth) + '</div><div class="soft" style="border-radius:12px;padding:9px;"><strong style="color:#F5CDB8;">DARE:</strong> ' + esc(cur.dare) + '</div></div>' : '') +
+        '</div>' +
+        '<button class="btn-main mt12" id="r-next">' + (r.round+1>=r.total ? 'See Final Score →' : 'Next Round →') + '</button>' +
+      '</div>';
+    }
+
+    var ap = r.playMode === 'pass-and-play' ? r.players[S.ui.turn] : r.players[0];
+    var pp = r.players[0].id === ap.id ? r.players[1] : r.players[0];
+    var locked = r.playMode !== 'pass-and-play' && Boolean(ans[ap.id]);
+    var pct = Math.round(((r.round + 1) / r.total) * 100);
+
+    var body = '';
+    if (locked) {
+      body = '<div class="glass" style="border-radius:26px;padding:30px 16px;text-align:center;margin-top:18px;"><div style="font-size:34px;">⏳</div><h2 style="font-size:19px;margin-top:8px;">Answer locked in!</h2><p style="font-size:12px;color:#B9A8B8;margin-top:6px;">Waiting for ' + esc(pp.name) + '...</p></div>';
+    } else if (cur.kind === 'slider-guess') {
+      body = '<div class="glass" style="border-radius:26px;padding:16px;"><span class="badge">' + esc(cur.sub) + '</span>' +
+        '<h2 style="font-size:19px;margin:10px 0 14px;">' + esc(cur.prompt) + '</h2>' +
+        '<div class="between"><span class="lbl" style="margin:0;">Your Score</span><strong class="rg-text" id="sl1v" style="font-size:20px;">' + S.ui.sSelf + '/10</strong></div>' +
+        '<input type="range" min="1" max="10" value="' + S.ui.sSelf + '" id="sl1" style="width:100%;accent-color:#E2A198;margin:6px 0 14px;" />' +
+        '<div class="between"><span class="lbl" style="margin:0;">Guess ' + esc(pp.name) + '</span><strong id="sl2v" style="font-size:20px;color:#F5CDB8;">' + S.ui.sGuess + '/10</strong></div>' +
+        '<input type="range" min="1" max="10" value="' + S.ui.sGuess + '" id="sl2" style="width:100%;accent-color:#F5CDB8;margin-top:6px;" />' +
+        '<button class="btn-main mt14" id="r-lock">Lock In Answer</button></div>';
+    } else {
+      var opts = cur.options.map(function(o){
+        return '<button class="opt ' + (S.ui.self===o?'on':'') + '" data-self="' + esc(o) + '"><span>' + esc(o) + '</span><span>' + (S.ui.self===o?'✓':'') + '</span></button>';
+      }).join('');
+      var guessHtml = cur.kind === 'choice-guess' ? '<div style="border-top:1px solid rgba(255,255,255,.1);margin-top:12px;padding-top:10px;"><span class="lbl">2. Guess ' + esc(pp.name) + '’s Pick</span><div class="g2">' +
+        cur.options.map(function(o){ return '<button class="chip ' + (S.ui.guess===o?'on':'') + '" data-guess="' + esc(o) + '" style="padding:9px;border-radius:11px;">' + esc(o) + '</button>'; }).join('') + '</div></div>' : '';
+      body = '<div class="glass" style="border-radius:26px;padding:16px;"><span class="badge">' + esc(cur.sub) + '</span>' +
+        '<h2 style="font-size:19px;margin:10px 0 12px;">' + esc(cur.prompt) + '</h2>' +
+        '<span class="lbl">' + (cur.kind==='choice-guess'?'1. Your Honest Pick':'Tap Your Answer') + '</span>' +
+        '<div style="display:flex;flex-direction:column;gap:7px;">' + opts + '</div>' + guessHtml +
+        '<button class="btn-main mt14" id="r-lock">Lock In Answer</button></div>';
+    }
+
+    return '<div class="screen"><div class="between mb8"><div><div class="eye">' + meta.short + ' · Round ' + (r.round+1) + '/' + r.total + '</div><div style="font-size:12px;font-weight:700;">' + ap.avatar + ' ' + esc(ap.name) + '</div></div><button class="soft" id="r-exit" style="padding:6px 10px;border-radius:10px;font-size:11px;">Exit</button></div>' +
+      '<div class="prog mb10"><div style="width:' + pct + '%"></div></div>' + body + '</div>';
+  }
+
+  function htmlProfile() {
+    var u = S.user;
+    return '<div class="screen"><div class="eye">Your Account</div><h1 style="font-size:22px;font-weight:800;margin-bottom:12px;">Profile</h1>' +
+      '<div class="glass row" style="gap:12px;border-radius:24px;padding:14px;">' +
+        '<div class="rg-grad" style="width:52px;height:52px;border-radius:16px;display:flex;align-items:center;justify-content:center;font-size:25px;">' + u.avatar + '</div>' +
+        '<div><div style="font-size:17px;font-weight:800;">' + esc(u.name) + '</div><div style="font-size:11.5px;color:#B9A8B8;">' + esc(u.email) + '</div><span class="badge mt6">' + u.gender + ' · ' + u.vibe + '</span></div>' +
+      '</div>' +
+      '<div class="glass mt12" style="border-radius:24px;padding:14px;">' +
+        '<label class="lbl">Display Name</label><input class="inp" id="p-name" value="' + esc(u.name) + '" />' +
+        '<label class="lbl mt10">Avatar</label><div style="display:flex;flex-wrap:wrap;gap:6px;">' +
+          AVATARS.map(function(a){ return '<button class="avbtn ' + (u.avatar===a?'on':'') + '" data-pav="' + a + '">' + a + '</button>'; }).join('') +
+        '</div>' +
+        '<button class="btn-main mt12" id="p-save">Save Changes</button>' +
+      '</div>' +
+      '<button class="btn-sub mt12" id="p-out" style="color:#F9C7C6;border-color:rgba(242,132,130,.32);background:rgba(242,132,130,.1);">Sign Out</button>' +
+    '</div>';
+  }
+
+  function htmlModal() {
+    if (!S.modal) return '';
+    if (S.modal === 'create') {
+      var c = S.cfg;
+      return '<div class="modalbg" id="m-bg"><div class="sheet">' +
+        '<div class="between mb10"><h3 style="font-size:17px;font-weight:800;">Launch Game Room</h3><button class="cbtn" id="m-x" style="width:32px;height:32px;font-size:13px;">✕</button></div>' +
+        '<label class="lbl">Choose Game</label><div class="g2 mb10">' + GAMES.map(function(g){
+          return '<button class="chip ' + (c.gameType===g.id?'on':'') + '" data-cg="' + g.id + '" style="padding:8px;border-radius:11px;text-align:left;">' + g.icon + ' ' + g.short + '</button>';
+        }).join('') + '</div>' +
+        '<label class="lbl">Play Mode</label><div class="g2 mb10">' +
+          '<button class="chip ' + (c.playMode==='online'?'on':'') + '" data-cm="online" style="padding:9px;border-radius:11px;">📶 2 Phones (Code)</button>' +
+          '<button class="chip ' + (c.playMode==='pass-and-play'?'on':'') + '" data-cm="pass-and-play" style="padding:9px;border-radius:11px;">📱 Same Phone</button>' +
+        '</div>' +
+        (c.playMode==='pass-and-play' ? '<label class="lbl">Partner Name</label><input class="inp mb10" id="c-pn" value="' + esc(c.partner) + '" />' : '') +
+        '<button class="btn-main mt6" id="c-go">' + (c.playMode==='online'?'Create Room & Get Code':'Start Pass & Play Now') + '</button>' +
+      '</div></div>';
+    }
+    return '<div class="modalbg" id="m-bg"><div class="sheet">' +
+      '<div class="between mb10"><h3 style="font-size:17px;font-weight:800;">Add Custom Question</h3><button class="cbtn" id="m-x" style="width:32px;height:32px;font-size:13px;">✕</button></div>' +
+      '<textarea class="inp" id="cq-t" rows="3" placeholder="Write a fun or deep question..."></textarea>' +
+      '<button class="btn-main mt12" id="cq-go">Add to Deck</button>' +
+    '</div></div>';
+  }
+
+  function htmlChrome() {
+    var nav = '';
+    if (S.user) {
+      var hasR = S.room && S.room.status !== 'finished';
+      nav = '<div class="nav">' + [['home','🏠','Home'],['games','🎮','Games'],['questions','💬','Ask'],['room','👥','Room'],['profile','👤','You']].map(function(n){
+        return '<button class="nbtn ' + (S.tab===n[0]?'on':'') + '" data-nav="' + n[0] + '"><span style="font-size:16px;">' + n[1] + '</span><span>' + n[2] + '</span>' + (n[0]==='room'&&hasR?'<span class="dot"></span>':'') + '</button>';
+      }).join('') + '</div>';
+    }
+    return '<div class="chrome">' + nav +
+      '<div class="android"><button id="aback" title="Phone Back Button">◁</button><button id="ahome">○</button><button id="arec">▢</button></div>' +
+    '</div>';
+  }
+
+  function byId(id) { return document.getElementById(id); }
+  function onAll(sel, fn) {
+    var list = document.querySelectorAll(sel);
+    for (var i=0;i<list.length;i++) fn(list[i]);
+  }
+
+  function doNext() { S.qIdx++; S.stats.swiped++; render(); }
+  function doSave() {
+    var q = S.deck[S.qIdx];
+    if (q) {
+      var exists = S.favs.some(function(f){ return f.id === q.id; });
+      if (!exists) { S.favs.unshift(q); toast('Saved to Favorites! ♥'); }
+      else toast('Already saved');
+    }
+    S.qIdx++; S.stats.swiped++; render();
+  }
+
+  function bindSwipe() {
+    var card = byId('topcard');
+    if (!card) return;
+    var sSave = byId('st-save'), sNext = byId('st-next');
+    var sx = 0, dx = 0, drag = false;
+    card.addEventListener('pointerdown', function(e){
+      drag = true; sx = e.clientX; dx = 0; card.className = 'card drag';
+      if (card.setPointerCapture) card.setPointerCapture(e.pointerId);
+    });
+    card.addEventListener('pointermove', function(e){
+      if (!drag) return;
+      dx = e.clientX - sx;
+      card.style.transform = 'translate3d(' + dx + 'px,' + (Math.abs(dx)*0.04) + 'px,0) rotate(' + (dx/16) + 'deg)';
+      if (sSave) sSave.style.opacity = Math.max(0, Math.min(1, (dx-20)/75));
+      if (sNext) sNext.style.opacity = Math.max(0, Math.min(1, (-dx-20)/75));
+    });
+    function end(){
+      if (!drag) return;
+      drag = false; card.className = 'card';
+      if (dx > 75) { card.style.transform = 'translate3d(380px,20px,0) rotate(20deg)'; card.style.opacity = '0'; setTimeout(doSave, 150); }
+      else if (dx < -75) { card.style.transform = 'translate3d(-380px,20px,0) rotate(-20deg)'; card.style.opacity = '0'; setTimeout(doNext, 150); }
+      else { card.style.transform = 'translate3d(0,0,0)'; if (sSave) sSave.style.opacity = 0; if (sNext) sNext.style.opacity = 0; }
+    }
+    card.addEventListener('pointerup', end);
+    card.addEventListener('pointercancel', end);
+  }
+
+  function bind() {
+    if (byId('aback')) byId('aback').onclick = backPress;
+    if (byId('ahome')) byId('ahome').onclick = function(){ if (S.user) { S.modal=null; S.tab='home'; render(); } };
+    if (byId('arec')) byId('arec').onclick = function(){ toast('DuoVibe preview running smoothly'); };
+    onAll('[data-nav]', function(b){ b.onclick = function(){ S.tab=b.getAttribute('data-nav'); if (S.tab==='questions'&&!S.deck.length) buildDeck(); render(); }; });
+    if (byId('m-x')) byId('m-x').onclick = function(){ S.modal=null; render(); };
+    if (byId('m-bg')) byId('m-bg').onclick = function(e){ if (e.target.id==='m-bg') { S.modal=null; render(); } };
+
+    // Auth
+    if (byId('t-sup')) byId('t-sup').onclick = function(){ S.authMode='signup'; S.authErr=''; render(); };
+    if (byId('t-lin')) byId('t-lin').onclick = function(){ S.authMode='login'; S.authErr=''; render(); };
+    if (byId('f-auth')) byId('f-auth').onsubmit = function(e){
+      e.preventDefault();
+      var em = byId('i-email').value.trim(), pw = byId('i-pass').value;
+      if (!validEmail(em)) { S.authErr='Please enter a valid email ID.'; render(); return; }
+      if (pw.length < 6) { S.authErr='Password must be at least 6 characters.'; render(); return; }
+      S.authErr=''; S.pendingEmail=em; render();
+    };
+    if (byId('b-google')) byId('b-google').onclick = function(){ S.pendingEmail='google.user@gmail.com'; toast('Google preview login active'); render(); };
+
+    // Onboarding
+    onAll('[data-av]', function(b){ b.onclick = function(){ S.onb.avatar=b.getAttribute('data-av'); render(); }; });
+    onAll('[data-gen]', function(b){ b.onclick = function(){ S.onb.gender=b.getAttribute('data-gen'); render(); }; });
+    onAll('[data-vibe]', function(b){ b.onclick = function(){ S.onb.vibe=b.getAttribute('data-vibe'); render(); }; });
+    if (byId('o-name')) byId('o-name').oninput = function(e){ S.onb.name=e.target.value; };
+    if (byId('o-go')) byId('o-go').onclick = function(){
+      var n = (byId('o-name').value || '').trim();
+      if (n.length < 2) { toast('Enter your name'); return; }
+      S.user = { id:'u1', email:S.pendingEmail, name:n, gender:S.onb.gender, vibe:S.onb.vibe, avatar:S.onb.avatar };
+      S.pendingEmail = null; buildDeck(); toast('Welcome to DuoVibe, ' + n + '! ✨'); render();
+    };
+
+    // Home
+    if (byId('h-resume')) byId('h-resume').onclick = function(){ S.tab='room'; render(); };
+    if (byId('h-create')) byId('h-create').onclick = function(){ S.cfg.gameType='guess-my-vibe'; S.modal='create'; render(); };
+    if (byId('h-join')) byId('h-join').onclick = function(){ S.tab='room'; render(); };
+    if (byId('h-q')) byId('h-q').onclick = function(){ S.tab='questions'; if (!S.deck.length) buildDeck(); render(); };
+    if (byId('h-allq')) byId('h-allq').onclick = function(){ S.tab='questions'; if (!S.deck.length) buildDeck(); render(); };
+    onAll('[data-aud]', function(b){ b.onclick = function(){ S.qTab=b.getAttribute('data-aud'); buildDeck(); S.tab='questions'; render(); }; });
+
+    // Games
+    onAll('[data-game]', function(b){ b.onclick = function(){ S.cfg.gameType=b.getAttribute('data-game'); S.modal='create'; render(); }; });
+
+    // Create Modal
+    onAll('[data-cg]', function(b){ b.onclick = function(){ S.cfg.gameType=b.getAttribute('data-cg'); render(); }; });
+    onAll('[data-cm]', function(b){ b.onclick = function(){ S.cfg.playMode=b.getAttribute('data-cm'); render(); }; });
+    if (byId('c-pn')) byId('c-pn').oninput = function(e){ S.cfg.partner=e.target.value; };
+    if (byId('c-go')) byId('c-go').onclick = function(){
+      var pName = (S.cfg.partner || 'Aria').trim();
+      var players = [{ id:S.user.id, name:S.user.name, gender:S.user.gender, avatar:S.user.avatar, score:0 }];
+      if (S.cfg.playMode === 'pass-and-play') players.push({ id:'p2', name:pName, gender:'female', avatar:'💗', score:0 });
+      S.room = {
+        code: randCode(), gameType: S.cfg.gameType, playMode: S.cfg.playMode,
+        total: 3, round: 0, status: S.cfg.playMode==='pass-and-play'?'playing':'waiting',
+        players: players, rounds: makeRounds(S.cfg.gameType, 3, S.user.name, pName), answers: {}
+      };
+      S.ui = { self:'', guess:'', sSelf:7, sGuess:7, turn:0, shield:false };
+      S.modal = null; S.tab = 'room';
+      toast(S.cfg.playMode==='pass-and-play' ? 'Pass & Play started!' : 'Room ' + S.room.code + ' created!');
+      render();
+    };
+
+    // Questions
+    onAll('[data-qt]', function(b){ b.onclick = function(){ S.qTab=b.getAttribute('data-qt'); buildDeck(); render(); }; });
+    onAll('[data-qc]', function(b){ b.onclick = function(){ S.qCat=b.getAttribute('data-qc'); buildDeck(); render(); }; });
+    if (byId('q-prev')) byId('q-prev').onclick = function(){ if (S.qIdx>0) { S.qIdx--; render(); } };
+    if (byId('q-next')) byId('q-next').onclick = doNext;
+    if (byId('q-save')) byId('q-save').onclick = doSave;
+    if (byId('q-copy')) byId('q-copy').onclick = function(){ toast('Question copied!'); };
+    if (byId('q-fresh')) byId('q-fresh').onclick = function(){
+      var b = genMore(S.qTab, S.qCat, 6);
+      S.deck.splice.apply(S.deck, [S.qIdx, 0].concat(b));
+      S.genCount += b.length;
+      toast('Generated 6 fresh questions ✨'); render();
+    };
+    onAll('[data-rm]', function(b){ b.onclick = function(){
+      var id = b.getAttribute('data-rm');
+      S.favs = S.favs.filter(function(f){ return f.id !== id; });
+      toast('Removed'); render();
+    }; });
+    if (byId('q-add')) byId('q-add').onclick = function(){ S.modal='customQ'; render(); };
+    if (byId('cq-go')) byId('cq-go').onclick = function(){
+      var txt = (byId('cq-t').value || '').trim();
+      if (txt.length < 5) { toast('Write a slightly longer question'); return; }
+      var q = { id:'cq_'+Date.now(), a:S.qTab==='saved'?'female-bff':S.qTab, c:'Fun', t:txt };
+      S.customQ.unshift(q);
+      if (S.qTab !== 'saved') S.deck.splice(S.qIdx, 0, q);
+      S.modal = null; toast('Custom question added!'); render();
+    };
+    bindSwipe();
+
+    // Room
+    if (byId('r-join-go')) byId('r-join-go').onclick = function(){ toast('Connect Supabase keys for live 2-phone room join'); };
+    if (byId('r-new-on')) byId('r-new-on').onclick = function(){ S.cfg.playMode='online'; S.modal='create'; render(); };
+    if (byId('r-new-pp')) byId('r-new-pp').onclick = function(){ S.cfg.playMode='pass-and-play'; S.modal='create'; render(); };
+    if (byId('r-exit')) byId('r-exit').onclick = function(){ S.room=null; S.tab='games'; render(); };
+    if (byId('r-copy')) byId('r-copy').onclick = function(){ toast('Code ' + S.room.code + ' copied!'); };
+    if (byId('r-share')) byId('r-share').onclick = function(){ toast('Invite ready: ' + S.room.code); };
+    if (byId('r-addbot')) byId('r-addbot').onclick = function(){
+      if (S.room.players.length < 2) {
+        S.room.players.push({ id:'bot', name:'Aria', gender:'female', avatar:'🦋', score:0 });
+        if (S.room.gameType === 'whos-more-likely') {
+          for (var i=0;i<S.room.rounds.length;i++) S.room.rounds[i].options = [S.room.players[0].name, 'Aria'];
+        }
+        toast('Aria joined your preview room!'); render();
+      }
+    };
+    if (byId('r-start')) byId('r-start').onclick = function(){ S.room.status='playing'; render(); };
+    if (byId('r-shield')) byId('r-shield').onclick = function(){ S.ui.turn=1; S.ui.shield=false; render(); };
+    if (byId('r-again')) byId('r-again').onclick = function(){ S.modal='create'; render(); };
+    onAll('[data-self]', function(b){ b.onclick = function(){ S.ui.self=b.getAttribute('data-self'); render(); }; });
+    onAll('[data-guess]', function(b){ b.onclick = function(){ S.ui.guess=b.getAttribute('data-guess'); render(); }; });
+    if (byId('sl1')) byId('sl1').oninput = function(e){ S.ui.sSelf=Number(e.target.value); byId('sl1v').textContent=e.target.value+'/10'; };
+    if (byId('sl2')) byId('sl2').oninput = function(e){ S.ui.sGuess=Number(e.target.value); byId('sl2v').textContent=e.target.value+'/10'; };
+    if (byId('r-lock')) byId('r-lock').onclick = function(){
+      var r = S.room, cur = r.rounds[r.round];
+      var ap = r.playMode==='pass-and-play' ? r.players[S.ui.turn] : r.players[0];
+      var self = cur.kind==='slider-guess' ? String(S.ui.sSelf) : S.ui.self;
+      var guess = cur.kind==='slider-guess' ? String(S.ui.sGuess) : S.ui.guess;
+      if (!self) { toast('Pick your answer first!'); return; }
+      if (cur.kind==='choice-guess' && !guess) { toast('Now guess their pick!'); return; }
+      if (!r.answers[r.round]) r.answers[r.round] = {};
+      r.answers[r.round][ap.id] = { self:self, guess:(cur.kind==='choice-guess'||cur.kind==='slider-guess')?guess:'' };
+      if (r.playMode==='pass-and-play' && S.ui.turn===0) {
+        S.ui.self=''; S.ui.guess=''; S.ui.shield=true; render(); return;
+      }
+      if (r.playMode==='online' && r.players[1] && r.players[1].id==='bot') {
+        render();
+        setTimeout(function(){
+          var opts = cur.options;
+          r.answers[r.round]['bot'] = {
+            self: opts[Math.floor(Math.random()*opts.length)],
+            guess: (cur.kind==='choice-guess'||cur.kind==='slider-guess') ? opts[Math.floor(Math.random()*opts.length)] : ''
+          };
+          scoreRound(r); r.status='revealed'; confetti(); render();
+        }, 700);
+        return;
+      }
+      scoreRound(r); r.status='revealed'; confetti(); render();
+    };
+    if (byId('r-next')) byId('r-next').onclick = function(){
+      var r = S.room;
+      if (r.round + 1 >= r.total) { r.status='finished'; S.stats.played++; confetti(); }
+      else { r.round++; r.status='playing'; S.ui={ self:'', guess:'', sSelf:7, sGuess:7, turn:0, shield:false }; }
+      render();
+    };
+
+    // Profile
+    onAll('[data-pav]', function(b){ b.onclick = function(){ S.user.avatar=b.getAttribute('data-pav'); render(); }; });
+    if (byId('p-save')) byId('p-save').onclick = function(){
+      var n = (byId('p-name').value || '').trim();
+      if (n.length < 2) { toast('Name too short'); return; }
+      S.user.name = n; toast('Profile saved!'); render();
+    };
+    if (byId('p-out')) byId('p-out').onclick = function(){ S.user=null; S.room=null; S.tab='home'; render(); };
+  }
+
+  function render() {
+    var v = byId('view');
+    if (!S.user && !S.pendingEmail) v.innerHTML = htmlAuth();
+    else if (!S.user && S.pendingEmail) v.innerHTML = htmlOnb();
+    else if (S.tab === 'home') v.innerHTML = htmlHome();
+    else if (S.tab === 'games') v.innerHTML = htmlGames();
+    else if (S.tab === 'questions') v.innerHTML = htmlQuestions();
+    else if (S.tab === 'room') v.innerHTML = htmlRoom();
+    else v.innerHTML = htmlProfile();
+    byId('modal').innerHTML = htmlModal();
+    byId('chrome').innerHTML = htmlChrome();
+    bind();
+  }
+
+  render();
+})();
+</script>
+</body>
+</html>
