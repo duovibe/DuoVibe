@@ -84,6 +84,7 @@ export function SwipeCard({
         transition: { duration: 0.2, ease: 'easeIn' },
       }}
       transition={{ type: 'spring', stiffness: 360, damping: 30 }}
+      data-noswipe
       drag={isTop ? 'x' : false}
       dragConstraints={{ left: 0, right: 0 }}
       dragElastic={0.85}
@@ -93,8 +94,10 @@ export function SwipeCard({
         isTop ? 'cursor-grab active:cursor-grabbing touch-pan-y' : 'pointer-events-none'
       }`}
     >
+      {/* Top rose-gold rim */}
       <div className="pointer-events-none absolute inset-x-6 top-0 h-px bg-gradient-to-r from-transparent via-[#F5CDB8]/55 to-transparent" />
 
+      {/* Render text & controls ONLY on the top card so cards never bleed through */}
       {isTop && (
         <>
           <motion.div
@@ -112,6 +115,7 @@ export function SwipeCard({
             <ArrowRight className="h-3.5 w-3.5" />
           </motion.div>
 
+          {/* Meta badges */}
           <div className="flex items-center justify-between gap-2 pt-1">
             <div className="flex items-center gap-2">
               <span className="rounded-full bg-[#D98C8E]/20 border border-[#F5CDB8]/28 px-3 py-1 text-[11px] font-semibold tracking-wide text-[#F5CDB8]">
@@ -144,12 +148,14 @@ export function SwipeCard({
             </div>
           </div>
 
+          {/* Question text */}
           <div className="my-auto py-4">
             <p className="font-display text-[26px] leading-[1.28] font-semibold tracking-tight text-[#FAF2EE]">
               {question.text}
             </p>
           </div>
 
+          {/* Bottom gesture hint */}
           <div className="flex items-center justify-between border-t border-[#F5CDB8]/12 pt-4 text-[11px] font-medium text-[#B9A8B8]">
             <span>← Swipe left for next</span>
             <span className="text-[#F5CDB8]/95">Swipe right to save →</span>
