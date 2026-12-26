@@ -15,6 +15,7 @@ import { QuestionsScreen } from './screens/QuestionsScreen';
 import { GamesScreen } from './screens/GamesScreen';
 import { RoomScreen } from './screens/RoomScreen';
 import { ProfileScreen } from './screens/ProfileScreen';
+import { Reactions } from './components/Extras';
 import { useBackButton } from './lib/backButton';
 import { storage } from './lib/storage';
 import { roomService } from './lib/roomService';
@@ -51,6 +52,35 @@ function DuoVibeShell() {
   const [creatingRoom, setCreatingRoom] = useState(false);
 
   const lastBackPressRef = useRef<number>(0);
+
+  // Slide left or right to move between tabs
+  const touchRef = useRef<{ x: number; y: number } | null>(null);
+  const slideRef = useRef({ tab, dir: 1 });
+  const order: TabId[] = ['home', 'games', 'questions', 'room', 'profile'];
+  if (slideRef.current.tab !== tab) {
+    slideRef.current = { tab, dir: order.indexOf(tab) > order.indexOf(slideRef.current.tab) ? 1 : -1 };
+  }
+
+  const onTouchStart = (e: React.TouchEvent) => {
+    const el = e.target as HTMLElement;
+    // Leave cards, side-scrolling rows, typing boxes and pop-ups alone
+    const skip =
+      e.touches.length > 1 ||
+      !e.currentTarget.contains(el) ||
+      el.closest('[data-noswipe], .no-scrollbar, .fixed, input, textarea, select');
+    touchRef.current = skip ? null : { x: e.touches[0].clientX, y: e.touches[0].clientY };
+  };
+
+  const onTouchEnd = (e: React.TouchEvent) => {
+    const start = touchRef.current;
+    touchRef.current = null;
+    if (!start) return;
+    const dx = e.changedTouches[0].clientX - start.x;
+    const dy = e.changedTouches[0].clientY - start.y;
+    if (Math.abs(dx) < 70 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+    const next = order[order.indexOf(tab) + (dx < 0 ? 1 : -1)];
+    if (next) setTab(next);
+  };
 
   const notify = useCallback((message: string, tone: ToastMessage['tone'] = 'info') => {
     const id = `${Date.now()}_${Math.random()}`;
@@ -205,9 +235,11 @@ function DuoVibeShell() {
       <AnimatePresence mode="wait">
         <motion.main
           key={tab}
-          initial={{ opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, y: -8 }}
+          initial={{ opacity: 0, x: slideRef.current.dir * 80 }}
+          animate={{ opacity: 1, x: 0 }}
+          exit={{ opacity: 0 }}
+          onTouchStart={onTouchStart}
+          onTouchEnd={onTouchEnd}
           transition={{ duration: 0.2, ease: 'easeOut' }}
           className="h-full w-full"
         >
@@ -269,6 +301,8 @@ function DuoVibeShell() {
           )}
         </motion.main>
       </AnimatePresence>
+
+      {tab === 'room' && activeRoom?.playMode === 'online' && <Reactions roomId={activeRoom.id} />}
 
       <BottomNav
         active={tab}
