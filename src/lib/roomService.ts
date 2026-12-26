@@ -221,6 +221,8 @@ export const roomService = {
     };
 
     if (isSupabaseConfigured && supabase && !user.isDemo) {
+      const claim = await supabase.rpc('claim_room', { p_code: code });
+      if (claim.error) throw new Error(claim.error.message);
       const { data: roomRow, error } = await supabase
         .from('rooms')
         .select('*')
