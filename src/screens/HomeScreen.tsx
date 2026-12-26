@@ -1,3 +1,4 @@
+import { SpinWheel, StreakCard } from '../components/Extras';
 import { motion } from 'framer-motion';
 import {
   Sparkles,
@@ -275,6 +276,9 @@ export function HomeScreen({
             ))}
           </div>
         </section>
+
+        <SpinWheel />
+        <StreakCard room={activeRoom} streak={stats.streakCount} />
       </div>
     </div>
   );
