@@ -1,3 +1,4 @@
+import { MoodBar, savedMood } from '../components/Extras';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence } from 'framer-motion';
 import {
@@ -21,6 +22,10 @@ import { ModalSheet } from '../components/ModalSheet';
 import { storage } from '../lib/storage';
 import { haptics } from '../lib/haptics';
 import type { Audience, QuestionCategory, QuestionItem } from '../types';
+
+import { Friends, type Friend } from '../components/Friends';
+import { supabase } from '../lib/supabase';
+import { useAuth } from '../context/AuthContext';
 
 interface QuestionsScreenProps {
   initialAudience: Audience;
@@ -78,8 +83,9 @@ export function QuestionsScreen({
   sheetOpen,
   setSheetOpen,
 }: QuestionsScreenProps) {
+  const [friend, setFriend] = useState<Friend | null>(null);
   const [tab, setTab] = useState<DeckTab>(initialAudience);
-  const [category, setCategory] = useState<QuestionCategory>('All');
+  const [category, setCategory] = useState<QuestionCategory>(savedMood()?.category || 'All');
   const [deck, setDeck] = useState<QuestionItem[]>([]);
   const [index, setIndex] = useState(0);
   const [generatedCount, setGeneratedCount] = useState(0);
@@ -125,9 +131,12 @@ export function QuestionsScreen({
       if (batch.length > 0) {
         setDeck((prev) => [...prev, ...batch]);
         setGeneratedCount((c) => c + batch.length);
+      } else {
+        // Everything has been used: start again so the cards never run out
+        buildDeck(tab, category);
       }
     }
-  }, [index, deck.length, tab, category]);
+  }, [index, deck.length, tab, category, buildDeck]);
 
   const visibleCards = useMemo(() => deck.slice(index, index + 3), [deck, index]);
   const topCard = visibleCards[0] || null;
@@ -140,8 +149,23 @@ export function QuestionsScreen({
     storage.bumpStat('questionsSwiped', 1);
   };
 
+  const { user } = useAuth();
+
   const handleSaveAndNext = () => {
     if (!topCard) return;
+    if (supabase && user && friend) {
+      supabase
+        .from('messages')
+        .insert({ sender: user.id, receiver: friend.user_id, body: topCard.text, is_question: true })
+        .then(({ error }) =>
+          onNotify(error ? 'Could not send' : `Sent to ${friend.name}`, error ? 'error' : 'success'),
+        );
+      if (!favIds.has(topCard.id)) onToggleFavorite(topCard);
+      setIndex((i) => i + 1);
+      onSwiped();
+      storage.bumpStat('questionsSwiped', 1);
+      return;
+    }
     if (!favIds.has(topCard.id)) {
       onToggleFavorite(topCard);
       onNotify('Saved to your favorites!', 'success');
@@ -250,6 +274,10 @@ export function QuestionsScreen({
             <Plus className="h-5 w-5" strokeWidth={2.5} />
           </button>
         </div>
+
+        <Friends friend={friend} onSelect={setFriend} onNotify={onNotify} />
+
+        <MoodBar onPick={(m) => setCategory(m.category)} />
 
         {/* Audience tabs */}
         <div className="no-scrollbar flex gap-2 overflow-x-auto pb-2.5">
@@ -514,13 +542,4 @@ export function QuestionsScreen({
             </div>
           </div>
           <button
-            type="submit"
-            className="w-full rounded-2xl rg-gradient py-3.5 text-sm font-bold text-[#1A0E16] active:scale-[0.98] transition"
-          >
-            Add Question to Deck
-          </button>
-        </form>
-      </ModalSheet>
-    </div>
-  );
-}
+           
