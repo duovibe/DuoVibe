@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { motion } from 'framer-motion';
-import { Mail, Lock, Eye, EyeOff, Sparkles, ArrowRight, ShieldCheck } from 'lucide-react';
+import { Mail, Lock, Eye, EyeOff, ArrowRight, ShieldCheck } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { haptics } from '../lib/haptics';
 import { validateEmail } from '../lib/supabase';
@@ -80,7 +80,7 @@ export function AuthScreen({ onNotify }: AuthScreenProps) {
           className="mb-8 text-center"
         >
           <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-[22px] rg-gradient shadow-[0_14px_38px_-10px_rgba(217,140,142,0.65)] animate-float-slow">
-            <Sparkles className="h-8 w-8 text-[#1A0E16]" strokeWidth={2.2} />
+            <img src="/icon.svg" alt="DuoVibe" className="h-16 w-16 rounded-[22px]" />
           </div>
           <h1 className="font-display text-4xl font-extrabold tracking-tight">
             <span className="rg-text">DuoVibe</span>
