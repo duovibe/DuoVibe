@@ -17,6 +17,7 @@ import { GamesScreen } from './screens/GamesScreen';
 import { RoomScreen } from './screens/RoomScreen';
 import { ProfileScreen } from './screens/ProfileScreen';
 import { Reactions } from './components/Extras';
+import { CloudSync } from './components/Memories';
 import { Notifier } from './components/Friends';
 import { useBackButton } from './lib/backButton';
 import { storage } from './lib/storage';
@@ -304,6 +305,7 @@ function DuoVibeShell() {
       {tab === 'room' && activeRoom?.playMode === 'online' && <Reactions roomId={activeRoom.id} />}
 
       <Notifier onNotify={notify} />
+      <CloudSync />
 
       <BottomNav
         active={tab}
