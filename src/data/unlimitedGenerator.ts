@@ -1,224 +1,96 @@
 import type { Audience, QuestionCategory, QuestionItem } from '../types';
 
-const OPENERS: Record<Audience, string[]> = {
-  'female-bff': [
-    'Honestly bestie,',
-    'Between just us girls,',
-    'No filter:',
-    'Be super real with me—',
-    'Late-night bestie check:',
-    'Spill the truth:',
-    'Quick heart check—',
-    'If we’re keeping it 100,',
-  ],
-  'male-bff': [
-    'Real talk bro,',
-    'No cap—',
-    'Between us:',
-    'Honest check:',
-    'Be straight with me—',
-    'Zero judgment:',
-    'Throwback check:',
-    'Late-night squad talk:',
-  ],
-  couple: [
-    'Just you and me:',
-    'Be completely honest love—',
-    'Heart-to-heart:',
-    'Quick vibe check—',
-    'If you whisper the truth,',
-    'Our secret round:',
-    'Before the night ends,',
-    'Soft question for you—',
-  ],
-  deep: [
-    'When the room goes quiet,',
-    'Looking back clearly,',
-    'In your most honest moment,',
-    'Without rushing the answer,',
-    'Deep down,',
-    'If nothing held you back,',
-    'At this stage of life,',
-    'Truly speaking,',
-  ],
-};
+const list = (s: string) => s.split('|');
 
-const CORES: Record<Exclude<QuestionCategory, 'All'>, string[]> = {
+// Every template is joined with every topic, so each sentence is different
+const BANK: Record<string, [string[], string[]]> = {
   Fun: [
-    'what completely random talent do you secretly think you’d crush at',
-    'which chaotic side-quest would you instantly drag me into',
-    'what hilarious red flag in a movie makes you laugh every single time',
-    'what weird food combination do you defend like it’s fine dining',
-    'what tiny habit of mine gives away my exact mood within seconds',
-    'which reality TV challenge would either crown us legends or humble us fast',
-    'what song could magically turn a boring car ride into a mini concert',
-    'which fictional universe would we accidentally get kicked out of first',
+    list('What is your favourite {x}, and why?|Which {x} do you think I would choose?|What {x} reminds you of me?|Describe your dream {x}.|What {x} did you love as a child?|Which {x} should we try together?|What is the funniest {x} story you have?|Which {x} would you never choose?|If I surprised you with any {x}, which should it be?|What {x} matches your personality?|Which {x} do you think everyone overrates?'),
+    list('snack|movie|song|dessert|holiday spot|game|outfit|cartoon|restaurant|drink|festival|TV show|weekend plan|gift|street food|hobby|phone app|season|breakfast|road trip|dance step|pet|superpower|book|ice cream flavour|nickname|photo|sport|celebration|costume|teacher|actor|singer|city|fruit|vegetable|car|bike|shop|cafe|emoji|meme|board game|comedy scene|wallpaper|perfume|shoe|chocolate|juice|picnic spot'),
   ],
   Deep: [
-    'what quiet lesson took you the longest to finally accept',
-    'what kind of loyalty matters more to you than grand gestures',
-    'when do you feel the most like your truest, unmasked self',
-    'what heavy expectation from other people are you finally ready to drop',
-    'how can I show up better for you on your hardest weeks',
-    'what small boundary instantly protects your peace the most',
-    'what emotion do you usually hide behind humor or staying busy',
-    'what makes you trust someone enough to tell them the messy truth',
-  ],
-  Flirty: [
-    'what tiny gesture instantly gives you butterflies without even trying',
-    'what compliment secretly lives rent-free in your head',
-    'what kind of eye contact or smile completely ruins your focus',
-    'what playful tease works on you way faster than you admit',
-    'what song sets the exact mood you love for a late-night drive',
-    'what effortless energy draws you toward someone right away',
-    'what spontaneous midnight plan would you say yes to immediately',
-    'what romantic detail feels understated yet unforgettable',
+    list('What has {x} taught you about yourself?|When did you last think seriously about {x}?|What do people get wrong about {x}?|How has your view of {x} changed?|What did your family teach you about {x}?|What would you tell your younger self about {x}?|What is hardest for you about {x}?|Who changed the way you see {x}?|What do you wish I understood about your view of {x}?|What is one question you still have about {x}?'),
+    list('failure|friendship|family|money|success|loneliness|trust|change|time|love|school|work|patience|honesty|forgiveness|fear|hope|growing up|distance|kindness|respect|freedom|health|silence|anger|pride|luck|happiness|career|marriage|home|goodbyes|promises|apologies|jealousy|gratitude|stress|courage|faith|privacy|loyalty|memories|dreams'),
   ],
   Memories: [
-    'what tiny shared laugh from our past still catches you off guard',
-    'what totally unplanned day turned into one of your favorite memories',
-    'what song instantly teleports you back to a golden summer',
-    'what old screenshot or photo still makes you smile for no reason',
-    'when did you realize we just effortlessly "got" each other',
-    'what midnight snack run or detour ended up being iconic',
-    'what silly mistake from a while ago is pure comedy today',
-    'what exact vibe do you wish we could bottle up and revisit anytime',
+    list('What is your happiest memory of {x}?|What is your funniest memory of {x}?|What is your earliest memory of {x}?|What is your most embarrassing memory of {x}?|What is your most peaceful memory of {x}?|What is your proudest memory of {x}?|What is your strangest memory of {x}?|What is your sweetest memory of {x}?|Which memory of {x} would you love to relive?'),
+    list('school|a birthday|a trip|your home|a festival|a rainy day|a wedding|your first phone|summer holidays|a best friend|an exam|cooking|a night out|a childhood game|a long journey|a teacher|a neighbour|shopping|a surprise|us|your first job|a power cut|a school trip|a cousin|your grandparents|a lost item|a prize|a train ride|a market|a beach|a prank|a first day'),
   ],
-  'Hot Takes': [
-    'what popular trend do you quietly think is totally overrated',
-    'what green flag do people sleep on way too often',
-    'what texting habit should honestly be banned forever',
-    'what classic piece of advice actually doesn’t work in real life',
-    'what tiny habit instantly tells you a lot about someone’s character',
-    'is leaving someone on read worse than replying dryly two days later',
-    'what overrated first-date spot deserves to be retired',
-    'should close friends always give brutal honesty or gentle honesty first',
-  ],
-  Dreams: [
-    'what city would you wake up in tomorrow if flights were free',
-    'what creative project do you secretly want to launch one day',
-    'what milestone would make your younger self jump out of their seat',
-    'what peaceful routine do you hope becomes your everyday normal',
-    'what adventure belongs right at the very top of your bucket list',
-    'what skill do you want to brag about mastering next year',
-    'what dream home detail are you weirdly obsessed with having',
-    'what memory do you want to create together before the year ends',
-  ],
-  Childhood: [
-    'what cartoon or childhood show shaped your humor the most',
-    'what ridiculous playground rule did everyone treat like law',
-    'what treat or snack instantly tastes like Saturday morning nostalgia',
-    'what harmless lie did you totally believe until way too late',
-    'what dream job did you enthusiastically announce at age eight',
-    'what school-day habit would make us laugh if we saw old video of it',
-    'what toy, jersey, or poster meant the whole world to you growing up',
-    'what comforting family ritual do you hope you never lose',
+  Flirty: [
+    list('How much does {x} matter to you in a partner?|What kind of {x} wins your heart?|What do you secretly notice about someone’s {x}?|What do you like about my {x}?|What would you change about my {x}?|When did someone’s {x} last make you smile?|Describe the perfect {x} in three words.|Has anyone’s {x} ever given you butterflies?'),
+    list('smile|voice|laugh|style|sense of humour|way of texting|kindness|confidence|eye contact|compliment|caring side|patience|music taste|hug|honesty|hairstyle|manners|listening|ambition|cooking|dressing|teasing|support|honest advice'),
   ],
   Secret: [
-    'what harmless plot twist have you never quite told the full story about',
-    'what guilty-pleasure playlist or show do you keep slightly low-key',
-    'what thought did you keep to yourself this week just to stay chill',
-    'what wild "what if" scenario crosses your mind late at night',
-    'what secret goal are you quietly working toward before telling anyone',
-    'what impulse purchase do you refuse to apologize for',
-    'what nickname or moment still makes you blush a tiny bit',
-    'what funny excuse have you used to dip out of plans early',
+    list('What have you never told anyone about {x}?|What do you sometimes pretend about {x}?|What is your unpopular opinion about {x}?|What small confession can you make about {x}?|What do you secretly enjoy about {x}?|What secretly annoys you about {x}?|What secret wish do you have about {x}?|What did you once hide about {x}?'),
+    list('food|your sleep|your phone|school|your family|shopping|movies|exams|your crush|social media|money|your childhood|your room|texting|birthdays|friendships|food orders|selfies|alarms|homework|gifts|parties|cleaning|gossip'),
   ],
 };
 
-const CLOSERS: Record<Audience, string[]> = {
-  'female-bff': [
-    '?',
-    '—and be honest!',
-    'right now?',
-    'no skipping allowed?',
-    'between the two of us?',
-    'if I pinky-promise not to judge?',
-  ],
-  'male-bff': [
-    '?',
-    '—no dodging!',
-    'for real?',
-    'if you had to pick one?',
-    'right off the top of your head?',
-    'without overthinking it?',
-  ],
-  couple: [
-    '?',
-    'with me?',
-    'tonight?',
-    'when you think about us?',
-    'if you tell me honestly?',
-    '—I’ll answer right after you!',
-  ],
-  deep: [
-    '?',
-    'right now?',
-    'even if it feels vulnerable?',
-    'without editing yourself?',
-    'if you could pause time to reflect?',
-    '—take your time.',
-  ],
+// Each of these compares two different topics, which gives thousands more questions
+const PAIRS: Record<string, string[]> = {
+  Fun: list('Which would you give up first, your favourite {x} or your favourite {y}?|Which says more about a person, their favourite {x} or their favourite {y}?|Which should we pick together first: a {x} or a {y}?|Which would you trust me to choose, your {x} or your {y}?|Which has the better story in your life, a {x} or a {y}?|Which would you spend more money on, a {x} or a {y}?'),
+  Deep: list('Which matters more to you right now, {x} or {y}?|Which is harder for you to talk about, {x} or {y}?|Which has shaped you more, {x} or {y}?'),
+  Memories: list('Which brings back stronger memories, {x} or {y}?|Which would you rather relive, a memory of {x} or of {y}?'),
+  Flirty: list('Which wins your heart faster, someone’s {x} or their {y}?'),
+  Secret: list('Which would you rather keep private, the truth about {x} or about {y}?'),
 };
 
-const ALL_CATEGORIES: Array<Exclude<QuestionCategory, 'All'>> = [
-  'Fun',
-  'Deep',
-  'Flirty',
-  'Memories',
-  'Hot Takes',
-  'Dreams',
-  'Childhood',
-  'Secret',
-];
+const pairQuestions = (cat: string) =>
+  BANK[cat][1].flatMap((x, i) =>
+    BANK[cat][1].slice(i + 1).flatMap((y) =>
+      PAIRS[cat].map((t) => ({ cat, text: t.replace('{x}', x).replace('{y}', y) })),
+    ),
+  );
 
-let genCounter = 0;
+const KEY = 'duovibe_seen';
+export const seenQuestions = (): Set<string> => {
+  try {
+    return new Set<string>(JSON.parse(localStorage.getItem(KEY) || '[]'));
+  } catch {
+    return new Set<string>();
+  }
+};
 
-/**
- * Generates an endless stream of natural, non-repeating questions tailored to
- * Female Best Friend, Male Best Friend, Couple, or Late Night Deep.
- */
+export function markSeen(text?: string) {
+  if (!text) return;
+  const all = seenQuestions().add(text.toLowerCase());
+  try {
+    localStorage.setItem(KEY, JSON.stringify([...all]));
+  } catch { /* storage full */ }
+}
+
 export function generateUnlimitedQuestions(
   audience: Audience,
   category: QuestionCategory,
   count: number,
   existingTexts: Set<string>,
 ): QuestionItem[] {
+  const seen = seenQuestions();
+  // Flirty cards are only for partners
+  const allowed = Object.keys(BANK).filter((c) => audience === 'couple' || c !== 'Flirty');
+  const cats = allowed.includes(category) ? [category as string] : allowed;
+  const pool = cats.flatMap((cat) =>
+    [
+      ...BANK[cat][0].flatMap((t) => BANK[cat][1].map((x) => ({ cat, text: t.replace('{x}', x) }))),
+      ...pairQuestions(cat),
+    ],
+  );
+  let fresh = pool.filter((q) => !seen.has(q.text.toLowerCase()) && !existingTexts.has(q.text.toLowerCase()));
+  // Only after every question has been used does the list start again
+  if (fresh.length === 0) fresh = pool;
+
   const results: QuestionItem[] = [];
-  const openers = OPENERS[audience];
-  const closers = CLOSERS[audience];
-  let safety = 0;
-
-  while (results.length < count && safety < count * 20) {
-    safety++;
-    const chosenCat =
-      category === 'All'
-        ? ALL_CATEGORIES[Math.floor(Math.random() * ALL_CATEGORIES.length)]
-        : category;
-    const cores = CORES[chosenCat];
-
-    const opener = openers[Math.floor(Math.random() * openers.length)];
-    const core = cores[Math.floor(Math.random() * cores.length)];
-    const closer = closers[Math.floor(Math.random() * closers.length)];
-
-    const formattedCloser =
-      core.endsWith('?') ? '' : closer === '?' ? '?' : closer.startsWith('—') ? `? ${closer}` : ` ${closer}`;
-    const rawText = `${opener} ${core}${formattedCloser}`.replace(/\s+\?/g, '?').replace(/\?\?/g, '?');
-    const normalized = rawText.toLowerCase();
-
-    if (existingTexts.has(normalized)) continue;
-    existingTexts.add(normalized);
-
-    genCounter++;
+  while (results.length < count && fresh.length > 0) {
+    const [q] = fresh.splice(Math.floor(Math.random() * fresh.length), 1);
+    existingTexts.add(q.text.toLowerCase());
     results.push({
-      id: `gen_${audience}_${chosenCat}_${Date.now()}_${genCounter}`,
-      text: rawText,
+      id: `gen_${q.text}`,
+      text: q.text,
       audience,
-      category: chosenCat,
-      intensity: chosenCat === 'Flirty' || chosenCat === 'Secret' ? 'spicy' : chosenCat === 'Deep' ? 'warm' : 'chill',
+      category: q.cat as QuestionItem['category'],
+      intensity: q.cat === 'Deep' ? 'warm' : 'chill',
       isGenerated: true,
     });
   }
-
   return results;
 }
