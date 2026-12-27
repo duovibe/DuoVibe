@@ -19,6 +19,7 @@ const AUDIENCE_LABEL: Record<QuestionItem['audience'], string> = {
   'male-bff': 'Male Bestie',
   couple: 'Couple Vibe',
   deep: 'Late Night Deep',
+  'mixed-bff': 'Girl & Boy Besties',
 };
 
 const CATEGORY_BORDER: Record<QuestionItem['category'], string> = {

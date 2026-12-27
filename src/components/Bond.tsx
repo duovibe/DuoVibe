@@ -1,6 +1,7 @@
 const BONDS = [
   { id: 'female-bff', label: '👭 Girl bestie' },
   { id: 'male-bff', label: '👬 Boy bestie' },
+  { id: 'mixed-bff', label: '🤝 Girl & boy besties' },
   { id: 'couple', label: '💞 Partner' },
   { id: 'deep', label: '🌙 Deep talks' },
 ] as const;
