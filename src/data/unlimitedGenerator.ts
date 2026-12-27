@@ -42,6 +42,10 @@ const pairQuestions = (cat: string) =>
     ),
   );
 
+// A small challenge added to each card: 8 ways to answer every question
+const STYLES = list('Answer in one word.|Answer with a short story.|Answer using only emojis first.|Guess their answer first.|Answer in 10 seconds.|Give your top three.|Explain why in one line.|Both answer together.');
+const plain = (text: string) => text.toLowerCase().split(' · ')[0];
+
 const KEY = 'duovibe_seen';
 export const seenQuestions = (): Set<string> => {
   try {
@@ -53,7 +57,7 @@ export const seenQuestions = (): Set<string> => {
 
 export function markSeen(text?: string) {
   if (!text) return;
-  const all = seenQuestions().add(text.toLowerCase());
+  const all = seenQuestions().add(plain(text));
   try {
     localStorage.setItem(KEY, JSON.stringify([...all]));
   } catch { /* storage full */ }
@@ -83,9 +87,10 @@ export function generateUnlimitedQuestions(
   while (results.length < count && fresh.length > 0) {
     const [q] = fresh.splice(Math.floor(Math.random() * fresh.length), 1);
     existingTexts.add(q.text.toLowerCase());
+    const card = `${q.text} · ${STYLES[Math.floor(Math.random() * STYLES.length)]}`;
     results.push({
       id: `gen_${q.text}`,
-      text: q.text,
+      text: card,
       audience,
       category: q.cat as QuestionItem['category'],
       intensity: q.cat === 'Deep' ? 'warm' : 'chill',
