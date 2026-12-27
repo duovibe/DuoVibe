@@ -1,4 +1,4 @@
-import { SpecialDay } from '../components/Levels';
+import { SpecialDays } from '../components/Memories';
 import { DailyQuestion } from '../components/DailyQuestion';
 import { motion } from 'framer-motion';
 import {
@@ -140,7 +140,7 @@ export function HomeScreen({
           ))}
         </div>
 
-        <SpecialDay />
+        <SpecialDays />
       </div>
     </div>
   );
