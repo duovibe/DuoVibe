@@ -1,6 +1,6 @@
 export type Gender = 'female' | 'male' | 'non-binary' | 'prefer-not-to-say';
 export type VibeMode = 'best-friend' | 'couple' | 'both';
-export type Audience = 'female-bff' | 'male-bff' | 'couple' | 'deep';
+export type Audience = 'female-bff' | 'male-bff' | 'couple' | 'deep' | 'mixed-bff';
 export type QuestionCategory =
   | 'All'
   | 'Fun'
