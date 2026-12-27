@@ -1,3 +1,4 @@
+import { Levels } from '../components/Levels';
 import { createPortal } from 'react-dom';
 import { Settings } from '../components/Settings';
 import { SafetyBox } from '../components/SafetyBox';
@@ -84,6 +85,8 @@ export function ProfileScreen({ user, stats, favoritesCount, onNotify }: Profile
             <div className="text-[10px] text-[#B9A8B8]">Played</div>
           </div>
         </div>
+
+        <Levels stats={stats} />
 
         {/* Edit Profile Form */}
         <div className="glass-card rounded-[28px] p-5 space-y-4">
