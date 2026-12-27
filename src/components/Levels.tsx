@@ -1,15 +1,15 @@
 import { useState } from 'react';
 
-interface Stats { gamesPlayed: number; questionsSwiped: number; streakCount: number; matchesWon: number }
+interface Stats { gamesPlayed: number; questionsSwiped: number; streakCount: number; matchesWon?: number }
 
 export function Levels({ stats }: { stats: Stats }) {
-  const xp = stats.gamesPlayed * 20 + stats.questionsSwiped * 2 + stats.streakCount * 10 + stats.matchesWon * 15;
+  const xp = stats.gamesPlayed * 20 + stats.questionsSwiped * 2 + stats.streakCount * 10 + (stats.matchesWon || 0) * 15;
   const level = Math.floor(xp / 100) + 1;
   const badges = [
     { icon: '💬', name: 'Talker', done: stats.questionsSwiped >= 50 },
     { icon: '🎮', name: 'Player', done: stats.gamesPlayed >= 5 },
     { icon: '🔥', name: 'On fire', done: stats.streakCount >= 7 },
-    { icon: '🏆', name: 'Winner', done: stats.matchesWon >= 3 },
+    { icon: '🏆', name: 'Champion', done: level >= 5 },
   ];
   return (
     <div className="glass-card rounded-[24px] p-4 space-y-3 text-center">
