@@ -217,3 +217,11 @@ html[data-mode="light"] img, html[data-mode="light"] video { filter: invert(1) h
 @keyframes float { 50% { translate: 0 -12px; } }
 .drawer { animation: drawer .3s ease-out; }
 @keyframes drawer { from { translate: 100% 0; } }
+
+/* Dark colour themes, none fully black */
+html body, html[data-mode="dusk"] body { background: linear-gradient(165deg, #1b2a4e, #14203a 55%, #231b45) !important; }
+html[data-mode="plum"] body { background: linear-gradient(165deg, #3a1d4f, #2a1638 55%, #4a1f3f) !important; }
+html[data-mode="forest"] body { background: linear-gradient(165deg, #123c38, #0f2a2c 55%, #1d3a2a) !important; }
+html[data-mode="dusk"] .bg-\[\#07060d\] { background: #172340 !important; }
+html[data-mode="plum"] .bg-\[\#07060d\] { background: #2a1638 !important; }
+html[data-mode="forest"] .bg-\[\#07060d\] { background: #0f2a2c !important; }
