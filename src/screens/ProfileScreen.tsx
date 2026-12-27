@@ -1,3 +1,4 @@
+import { createPortal } from 'react-dom';
 import { Settings } from '../components/Settings';
 import { SafetyBox } from '../components/SafetyBox';
 import { Friends, type Friend } from '../components/Friends';
@@ -20,6 +21,7 @@ interface ProfileScreenProps {
 const AVATARS = ['✨', '🦋', '💗', '🔥', '🌙', '👑', '🫶', '🍓', '⚡', '🎧', '🌹', '💫'];
 
 export function ProfileScreen({ user, stats, favoritesCount, onNotify }: ProfileScreenProps) {
+  const [menu, setMenu] = useState(false);
   const [friend, setFriend] = useState<Friend | null>(null);
   const [bond, setBond] = useState(getBond());
   const { updateProfile, signOut, supabaseReady } = useAuth();
@@ -48,14 +50,15 @@ export function ProfileScreen({ user, stats, favoritesCount, onNotify }: Profile
           <p className="text-[11px] font-bold uppercase tracking-widest text-[#E2A198]">
             Your Account
           </p>
-          <h1 className="font-display text-2xl font-extrabold text-[#FAF2EE]">Profile</h1>
+          <div className="flex items-center justify-between">
+            <h1 className="font-display text-2xl font-extrabold text-[#FAF2EE]">Profile</h1>
+            <button type="button" className="px-2 text-3xl" aria-label="Menu" onClick={() => setMenu(true)}>☰</button>
+          </div>
         </div>
 
         {/* Identity Card */}
         <div className="glass-card rounded-[28px] p-5 flex items-center gap-4">
-          <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-3xl rg-gradient text-3xl shadow-lg">
-            {avatarEmoji}
-          </div>
+          <ProfilePhoto id={user.id} fallback={avatarEmoji} onNotify={onNotify} />
           <div className="min-w-0">
             <h2 className="font-display text-xl font-bold text-[#FAF2EE] truncate">{user.name}</h2>
             <p className="text-xs text-[#B9A8B8] truncate">{user.email}</p>
@@ -81,13 +84,6 @@ export function ProfileScreen({ user, stats, favoritesCount, onNotify }: Profile
             <div className="text-[10px] text-[#B9A8B8]">Played</div>
           </div>
         </div>
-
-        <ProfilePhoto id={user.id} onNotify={onNotify} />
-
-        <Friends manage friend={friend} onSelect={(x) => { setFriend(x); setBond(getBond(x?.user_id)); }} onNotify={onNotify} />
-        <BondPicker friendId={friend?.user_id} value={bond} onPick={setBond} />
-        <Settings onNotify={onNotify} />
-        <SafetyBox friend={friend} onNotify={onNotify} />
 
         {/* Edit Profile Form */}
         <div className="glass-card rounded-[28px] p-5 space-y-4">
@@ -155,20 +151,14 @@ export function ProfileScreen({ user, stats, favoritesCount, onNotify }: Profile
           </button>
         </div>
 
-        {/* Supabase Status */}
-        <div className="glass-soft rounded-[22px] p-4 flex items-start gap-3">
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white/8 text-[#F5CDB8]">
-            {supabaseReady ? <ShieldCheck className="h-4.5 w-4.5" /> : <Database className="h-4.5 w-4.5" />}
-          </div>
-          <div className="text-xs leading-relaxed text-[#B9A8B8]">
-            <div className="font-bold text-[#FAF2EE]">
-              {supabaseReady ? 'Supabase Live Sync Connected' : 'Local Preview Mode Active'}
-            </div>
-            {supabaseReady
-              ? 'Email login, Google OAuth, and real-time 2-phone room sync are active.'
-              : 'Add VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY in .env (see README.md) to enable live 2-phone rooms & real Google login.'}
-          </div>
-        </div>
+        {menu && createPortal(
+          <div className="drawer fixed inset-0 z-50 space-y-4 overflow-y-auto bg-[#07060d] p-5 safe-pt safe-pb">
+            <button type="button" className="text-2xl" onClick={() => setMenu(false)}>‹ Settings</button>
+
+        <Friends manage friend={friend} onSelect={(x) => { setFriend(x); setBond(getBond(x?.user_id)); }} onNotify={onNotify} />
+        <BondPicker friendId={friend?.user_id} value={bond} onPick={setBond} />
+        <Settings onNotify={onNotify} />
+        <SafetyBox friend={friend} onNotify={onNotify} />
 
         {/* Reset Game Question History */}
         <button
@@ -196,6 +186,9 @@ export function ProfileScreen({ user, stats, favoritesCount, onNotify }: Profile
           <LogOut className="h-4 w-4" />
           Sign Out
         </button>
+          </div>,
+          document.body,
+        )}
       </div>
     </div>
   );
