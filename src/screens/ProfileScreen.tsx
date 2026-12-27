@@ -1,3 +1,4 @@
+import { SafetyBox } from '../components/SafetyBox';
 import { Friends, type Friend } from '../components/Friends';
 import { BondPicker, getBond } from '../components/Bond';
 import { ProfilePhoto } from '../components/Extras';
@@ -84,6 +85,7 @@ export function ProfileScreen({ user, stats, favoritesCount, onNotify }: Profile
 
         <Friends manage friend={friend} onSelect={(x) => { setFriend(x); setBond(getBond(x?.user_id)); }} onNotify={onNotify} />
         <BondPicker friendId={friend?.user_id} value={bond} onPick={setBond} />
+        <SafetyBox friend={friend} onNotify={onNotify} />
 
         {/* Edit Profile Form */}
         <div className="glass-card rounded-[28px] p-5 space-y-4">

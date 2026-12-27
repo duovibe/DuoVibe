@@ -45,6 +45,7 @@ interface QuestionsScreenProps {
 type DeckTab = Audience | 'saved';
 
 const TABS: Array<{ id: DeckTab; label: string }> = [
+  { id: 'mixed-bff', label: 'Besties' },
   { id: 'female-bff', label: 'For Her' },
   { id: 'male-bff', label: 'For Him' },
   { id: 'couple', label: 'Couples' },
