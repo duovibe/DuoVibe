@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { supabase } from '../lib/supabase';
 
 const get = (k: string, d: string) => localStorage.getItem(`duovibe_${k}`) || d;
 const apply = () => {
@@ -14,6 +15,13 @@ export function Settings({ onNotify }: { onNotify: (m: string, t?: 'success') =>
     localStorage.setItem(`duovibe_${k}`, v);
     apply();
     redraw((n) => n + 1);
+  };
+  const clear = async (table: string, column: string, what: string) => {
+    if (!supabase || !window.confirm(`Delete ${what}? This cannot be undone.`)) return;
+    const { data } = await supabase.auth.getUser();
+    if (!data.user) return;
+    const { error } = await supabase.from(table).delete().eq(column, data.user.id);
+    onNotify(error ? error.message : 'Cleared', 'success');
   };
   const chip = (on: boolean) => `rounded-xl px-3 py-2 text-xs font-bold ${on ? 'rg-gradient text-[#1A0E16]' : 'glass-soft'}`;
   return (
@@ -62,6 +70,13 @@ export function Settings({ onNotify }: { onNotify: (m: string, t?: 'success') =>
       <details>
         <summary className="py-2">❓ Questions</summary>
         <button type="button" className={chip(false)} onClick={() => { localStorage.removeItem('duovibe_seen'); onNotify('Question history cleared', 'success'); }}>Show old questions again</button>
+      </details>
+      <details>
+        <summary className="py-2">🗑️ Clear saved data</summary>
+        <div className="flex flex-wrap gap-2">
+          <button type="button" className={chip(false)} onClick={() => clear('special_days', 'owner', 'the special days you added')}>Special days</button>
+          <button type="button" className={chip(false)} onClick={() => clear('messages', 'sender', 'the messages you sent')}>My sent messages</button>
+        </div>
       </details>
       <details>
         <summary className="py-2">🔒 Privacy</summary>
