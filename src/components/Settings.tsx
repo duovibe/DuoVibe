@@ -1,0 +1,47 @@
+import { useState } from 'react';
+
+const get = (k: string, d: string) => localStorage.getItem(`duovibe_${k}`) || d;
+const apply = () => {
+  document.documentElement.dataset.accent = get('accent', 'neon');
+  document.documentElement.dataset.motion = get('motion', 'on');
+};
+apply();
+
+export function Settings({ onNotify }: { onNotify: (m: string, t?: 'success') => void }) {
+  const [, redraw] = useState(0);
+  const set = (k: string, v: string) => {
+    localStorage.setItem(`duovibe_${k}`, v);
+    apply();
+    redraw((n) => n + 1);
+  };
+  const chip = (on: boolean) => `rounded-xl px-3 py-2 text-xs font-bold ${on ? 'rg-gradient text-[#1A0E16]' : 'glass-soft'}`;
+  return (
+    <div className="glass-card rounded-[24px] p-4 space-y-3 text-sm">
+      <b>⚙️ Settings</b>
+      <details>
+        <summary className="py-2">🎨 Theme colour</summary>
+        <div className="flex gap-2">
+          {[['neon', 'Neon pink'], ['ocean', 'Ocean'], ['gold', 'Sunset']].map(([id, name]) => (
+            <button key={id} type="button" className={chip(get('accent', 'neon') === id)} onClick={() => set('accent', id)}>{name}</button>
+          ))}
+        </div>
+      </details>
+      <details>
+        <summary className="py-2">✨ Animations</summary>
+        <div className="flex gap-2">
+          {['on', 'off'].map((v) => (
+            <button key={v} type="button" className={chip(get('motion', 'on') === v)} onClick={() => set('motion', v)}>{v.toUpperCase()}</button>
+          ))}
+        </div>
+      </details>
+      <details>
+        <summary className="py-2">❓ Questions</summary>
+        <button type="button" className={chip(false)} onClick={() => { localStorage.removeItem('duovibe_seen'); onNotify('Question history cleared', 'success'); }}>Show old questions again</button>
+      </details>
+      <details>
+        <summary className="py-2">🔒 Privacy</summary>
+        <p className="text-xs opacity-70">Your bond choice stays on this phone. Your code is hidden until you tap it.</p>
+      </details>
+    </div>
+  );
+}

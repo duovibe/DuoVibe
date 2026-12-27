@@ -5,6 +5,12 @@ const GAMES = {
   '⚡ Rapid Fire': 'Tea or coffee?|Name my favourite food.|Beach or hills?|One word for me.|Your last photo was of?|Morning or night?|Name a song right now.|Call or text?|Your biggest fear?|Rich or famous?|Favourite colour of mine?|Sweet or spicy?'.split('|'),
   '🎬 Emoji Movie Guess': '🦁👑 = The Lion King|🚢🧊💔 = Titanic|🕷️🧑 = Spider-Man|🐠🔍 = Finding Nemo|❄️👸 = Frozen|🏏🇮🇳🌾 = Lagaan|3️⃣🤓🎓 = 3 Idiots|🤼‍♀️👨‍👧 = Dangal|🦖🏝️ = Jurassic Park|🐀👨‍🍳 = Ratatouille|🎈🏠👴 = Up|🧙‍♂️⚡👓 = Harry Potter'.split('|'),
   '📖 Story Builder': 'a talking auto rickshaw|a lost phone on a train|a wedding with no food|a dog who became mayor|rain that smelled like chocolate|a secret door in school|a phone call from the future|a festival on the moon'.split('|').map((t) => `Take turns, one line each. Your story: ${t}.`),
+  '🤥 Two Truths One Lie': 'your childhood|school|food|travel|family|dreams|your phone|your fears'.split('|').map((t) => `Say two truths and one lie about ${t}. Others guess the lie.`),
+  '✍️ Finish My Sentence': 'I feel happiest when|You make me laugh when|My secret talent is|One day we will|I can never say no to|The best thing about us is|I get annoyed when|I wish I could'.split('|').map((t) => `${t}...`),
+  '🔥 Hot Seat': 'What is my best quality?|What habit of mine should change?|What was your first thought about me?|Which animal am I?|What would I do with a lakh rupees?|What am I most likely to forget?|Which film role suits me?|When did I last surprise you?'.split('|'),
+  '🎭 Act It Out': 'cooking with no gas|missing a bus|a shy hero|a cat in the rain|writing an exam|taking a selfie|a sleepy teacher|eating very spicy food'.split('|').map((t) => `Act without speaking: ${t}.`),
+  '⏱️ Category Blitz': 'fruits|movies|cities|sweets|animals|songs|cricket players|things in a kitchen'.split('|').map((t) => `Take turns naming ${t}. No repeats!`),
+  '🎲 Dare Dice': 'Speak in rhymes for one minute|Do your best dance step|Sing the last song you heard|Give three compliments|Make a funny face for a selfie|Imitate the other player|Say a tongue twister three times|Walk like a model'.split('|'),
 };
 type Name = keyof typeof GAMES;
 
