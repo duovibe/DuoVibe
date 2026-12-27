@@ -72,23 +72,16 @@ jobs:
               d = res_dir / folder
               d.mkdir(parents=True, exist_ok=True)
 
-              subprocess.run([
-                  "rsvg-convert", "-w", str(legacy),
-                  "-h", str(legacy), str(icon),
-                  "-o", str(d / "ic_launcher.png")
-              ], check=True)
-
-              subprocess.run([
-                  "rsvg-convert", "-w", str(legacy),
-                  "-h", str(legacy), str(icon),
-                  "-o", str(d / "ic_launcher_round.png")
-              ], check=True)
-
-              subprocess.run([
-                  "rsvg-convert", "-w", str(fg),
-                  "-h", str(fg), str(icon),
-                  "-o", str(d / "ic_launcher_foreground.png")
-              ], check=True)
+              for name, size in [
+                  ("ic_launcher.png", legacy),
+                  ("ic_launcher_round.png", legacy),
+                  ("ic_launcher_foreground.png", fg),
+              ]:
+                  subprocess.run([
+                      "rsvg-convert", "-w", str(size),
+                      "-h", str(size), str(icon),
+                      "-o", str(d / name)
+                  ], check=True)
 
           bg_xml = res_dir / "values" / "ic_launcher_background.xml"
           bg_xml.parent.mkdir(parents=True, exist_ok=True)
@@ -102,6 +95,13 @@ jobs:
 
           print("Custom DuoVibe icons generated!")
           PY
+
+      - name: Use the same signing key
+        env:
+          KEYSTORE: ${{ secrets.DEBUG_KEYSTORE_BASE64 }}
+        run: |
+          mkdir -p ~/.android
+          echo "$KEYSTORE" | base64 -d > ~/.android/debug.keystore
 
       - name: Build Debug APK
         working-directory: android
