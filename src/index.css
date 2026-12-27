@@ -201,3 +201,19 @@ button:active { scale: 0.92; filter: brightness(1.35); }
 .pop { animation: pop 0.3s ease-out; }
 @keyframes pop { from { scale: 0.4; opacity: 0; } 60% { scale: 1.15; } to { scale: 1; opacity: 1; } }
 html[data-motion="off"] * { animation: none !important; transition: none !important; }
+
+/* Themes: Twilight (default), Light, Black */
+html[data-mode] .bg-\[\#0D0A12\] { background: transparent !important; }
+html body, html[data-mode="dusk"] body { background: radial-gradient(circle at 10% 0%, #6d3b8e, transparent 50%), radial-gradient(circle at 100% 40%, #1f6f8b, transparent 55%), #272145 !important; }
+html[data-mode="dusk"] .bg-\[\#07060d\] { background: #272145 !important; }
+html[data-mode="dark"] body { background: #000 !important; }
+html[data-mode="light"] { filter: invert(1) hue-rotate(180deg); background: #050505; }
+html[data-mode="light"] body { background: #050505 !important; }
+html[data-mode="light"] img, html[data-mode="light"] video { filter: invert(1) hue-rotate(180deg); }
+
+/* Opening animation */
+.splash-logo { animation: splash 1.1s cubic-bezier(.2,1.6,.4,1) both, float 2.4s 1.1s ease-in-out infinite; }
+@keyframes splash { from { scale: 0; rotate: -200deg; } to { scale: 1; rotate: 0deg; } }
+@keyframes float { 50% { translate: 0 -12px; } }
+.drawer { animation: drawer .3s ease-out; }
+@keyframes drawer { from { translate: 100% 0; } }

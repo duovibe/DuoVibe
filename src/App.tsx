@@ -1,3 +1,4 @@
+import './components/Settings';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Capacitor } from '@capacitor/core';
@@ -198,12 +199,9 @@ function DuoVibeShell() {
 
   if (loading) {
     return (
-      <div className="flex h-full w-full items-center justify-center">
-        <AmbientBackground />
-        <div className="text-center">
-          <div className="mx-auto mb-3 h-12 w-12 rounded-2xl rg-gradient animate-pulse" />
-          <p className="font-display text-lg font-bold rg-text">DuoVibe</p>
-        </div>
+      <div className="flex h-full flex-col items-center justify-center gap-4">
+        <img src="/icon.svg" alt="" className="splash-logo h-28 w-28 rounded-[28px]" />
+        <div className="splash-logo font-display text-3xl font-extrabold rg-text">DuoVibe</div>
       </div>
     );
   }
