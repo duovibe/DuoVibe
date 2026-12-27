@@ -1,3 +1,4 @@
+import { Settings } from '../components/Settings';
 import { SafetyBox } from '../components/SafetyBox';
 import { Friends, type Friend } from '../components/Friends';
 import { BondPicker, getBond } from '../components/Bond';
@@ -85,6 +86,7 @@ export function ProfileScreen({ user, stats, favoritesCount, onNotify }: Profile
 
         <Friends manage friend={friend} onSelect={(x) => { setFriend(x); setBond(getBond(x?.user_id)); }} onNotify={onNotify} />
         <BondPicker friendId={friend?.user_id} value={bond} onPick={setBond} />
+        <Settings onNotify={onNotify} />
         <SafetyBox friend={friend} onNotify={onNotify} />
 
         {/* Edit Profile Form */}

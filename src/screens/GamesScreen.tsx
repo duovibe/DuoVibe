@@ -1,3 +1,4 @@
+import { MiniGames } from '../components/MiniGames';
 import { PartyGames } from '../components/PartyGames';
 import { useState } from 'react';
 import { MoodBar, savedMood } from '../components/Extras';
@@ -48,6 +49,8 @@ export function GamesScreen({ onSelectGame }: GamesScreenProps) {
         </div>
 
         <MoodBar onPick={setMood} />
+
+        <MiniGames />
 
         <PartyGames />
 

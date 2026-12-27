@@ -108,7 +108,7 @@ export function QuestionsScreen({
     (targetTab: DeckTab, targetCategory: QuestionCategory) => {
       if (targetTab === 'saved') return;
       const used = seenQuestions();
-      const base = [...customQuestions, ...CURATED_QUESTIONS.filter((q) => !used.has(q.text.toLowerCase()))].filter(
+      const base = [...customQuestions, ...CURATED_QUESTIONS.filter((q) => !used.has(q.text.toLowerCase().split(' · ')[0]))].filter(
         (q) => q.audience === targetTab && (targetCategory === 'All' || q.category === targetCategory),
       );
       const shuffled = shuffleArray(base);
