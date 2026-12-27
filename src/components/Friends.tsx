@@ -15,6 +15,7 @@ interface Props {
 
 export function Friends({ friend, onSelect, onNotify, manage }: Props) {
   const [showCode, setShowCode] = useState(false);
+  // Step-by-step help while nobody is connected
   const { user } = useAuth();
   const [friends, setFriends] = useState<Friend[]>([]);
   const [code, setCode] = useState('');
@@ -168,14 +169,21 @@ export function Friends({ friend, onSelect, onNotify, manage }: Props) {
   return (
     <>
       <div className="mb-3 flex gap-2">
-        {picker}
-        <button type="button" className={btn} onClick={() => setOpen(true)}>{manage ? 'Manage' : 'Chat'}</button>
+        {friends.length === 0 ? (
+          <button type="button" className={`${btn} w-full py-3 text-sm`} onClick={() => setOpen(true)}>➕ Connect your bestie or partner</button>
+        ) : (
+          <>
+            {picker}
+            <button type="button" className={btn} onClick={() => setOpen(true)}>{manage ? 'Manage' : 'Chat'}</button>
+          </>
+        )}
       </div>
       {open && createPortal(
         <div className="fixed inset-0 z-50 flex flex-col gap-3 bg-[#0D0A12] p-4 safe-pt safe-pb">
           <div className="flex gap-2">{friend && <Photo id={friend.user_id} />}{picker}<button type="button" className={btn} onClick={() => setOpen(false)}>Close</button></div>
-          {manage && <button type="button" className="text-left text-sm" onClick={() => setShowCode(!showCode)}>My code: <b className="select-all tracking-widest">{showCode ? code : '•••••••• (tap to show)'}</b></button>}
-          {manage && <div className="flex gap-2">
+          {!friend && <p className="text-sm opacity-80">1. Send your code to them. 2. Or type their code below and tap Connect.</p>}
+          {(manage || !friend) && <button type="button" className="text-left text-sm" onClick={() => setShowCode(!showCode)}>My code: <b className="select-all tracking-widest">{showCode ? code : '•••••••• (tap to show)'}</b></button>}
+          {(manage || !friend) && <div className="flex gap-2">
             <input className="velvet-input min-w-0 flex-1 rounded-xl px-3 py-2 text-sm" placeholder="Enter their code" value={input} onChange={(e) => setInput(e.target.value)} />
             <button type="button" className={btn} onClick={addFriend}>Connect</button>
           </div>}

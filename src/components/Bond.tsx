@@ -1,3 +1,4 @@
+import { createPortal } from 'react-dom';
 const BONDS = [
   { id: 'female-bff', label: '👭 Girl bestie' },
   { id: 'male-bff', label: '👬 Boy bestie' },
@@ -11,8 +12,8 @@ export type BondId = (typeof BONDS)[number]['id'];
 export const getBond = (friendId?: string) =>
   (localStorage.getItem(`duovibe_bond_${friendId || 'me'}`) || localStorage.getItem('duovibe_bond_me')) as BondId | null;
 
-export function BondPicker({ friendId, value, onPick }: { friendId?: string; value: BondId | null; onPick: (b: BondId) => void }) {
-  return (
+export function BondPicker({ full, friendId, value, onPick }: { full?: boolean; friendId?: string; value: BondId | null; onPick: (b: BondId) => void }) {
+  const box = (
     <div className="glass-card rounded-[24px] p-4 space-y-2">
       <b>Choose your bond</b>
       <div className="grid grid-cols-2 gap-2">
@@ -25,4 +26,8 @@ export function BondPicker({ friendId, value, onPick }: { friendId?: string; val
       </div>
     </div>
   );
+  // On the Ask tab the choice gets its own screen, so nothing overlaps
+  return full
+    ? createPortal(<div className="fixed inset-0 z-50 flex flex-col justify-center bg-[#07060d] p-5">{box}</div>, document.body)
+    : box;
 }
