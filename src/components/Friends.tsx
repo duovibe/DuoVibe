@@ -5,7 +5,7 @@ import { supabase } from '../lib/supabase';
 import { Photo } from './Extras';
 
 export interface Friend { user_id: string; name: string }
-interface Msg { id: string; sender: string; body: string; is_question: boolean; audio?: string; image?: string; seen_at?: string }
+interface Msg { id: string; sender: string; body: string; is_question: boolean; audio?: string; image?: string; seen_at?: string; reply?: string; liked?: boolean; created_at: string; receiver: string }
 interface Props {
   manage?: boolean;
   friend: Friend | null;
@@ -26,6 +26,10 @@ export function Friends({ friend, onSelect, onNotify, manage }: Props) {
   const [rec, setRec] = useState<MediaRecorder | null>(null);
   const [typing, setTyping] = useState(false);
   const typingCh = useRef<any>(null);
+  const [view, setView] = useState<'list' | 'chat'>('list');
+  const [picked, setPicked] = useState<string | null>(null);
+  const [replyTo, setReplyTo] = useState<string | null>(null);
+  const [recent, setRecent] = useState<Msg[]>([]);
   const online = Boolean(supabase && user && !user.isDemo);
 
   const loadFriends = useCallback(async () => {
@@ -48,7 +52,9 @@ export function Friends({ friend, onSelect, onNotify, manage }: Props) {
       .or(`sender.eq.${id},receiver.eq.${id}`)
       .order('created_at', { ascending: false }).limit(100);
     setMsgs((data || []).reverse());
-    if (data?.some((m) => m.sender === id && !m.seen_at)) await supabase.rpc('mark_seen', { p_from: id });
+    if (data?.some((m) => m.sender === id && !m.seen_at)) {
+      if (localStorage.getItem('duovibe_receipts') !== 'off') await supabase.rpc('mark_seen', { p_from: id });
+    }
   }, [friend?.user_id]);
 
   useEffect(() => {
@@ -97,6 +103,20 @@ export function Friends({ friend, onSelect, onNotify, manage }: Props) {
     loadFriends();
   };
 
+  // Latest messages of everyone, for the inbox list
+  useEffect(() => {
+    if (!supabase || !open || view !== 'list') return;
+    supabase.from('messages').select('id,sender,receiver,body,seen_at,created_at,is_question')
+      .order('created_at', { ascending: false }).limit(200)
+      .then(({ data }) => setRecent((data as Msg[]) || []));
+  }, [open, view]);
+
+  const like = async (id: string) => {
+    const { error } = await supabase!.rpc('toggle_like', { p_id: id });
+    if (error) onNotify(error.message, 'error');
+    loadMsgs();
+  };
+
   const addFriend = async () => {
     const { error } = await supabase!.rpc('add_friend', { p_code: input });
     if (error) return onNotify(error.message, 'error');
@@ -106,19 +126,18 @@ export function Friends({ friend, onSelect, onNotify, manage }: Props) {
   };
 
   const send = async () => {
-    if (!text.trim() || !friend) return;
-    const { error } = await supabase!.from('messages')
-      .insert({ sender: user!.id, receiver: friend.user_id, body: text.trim() });
-    if (error) return onNotify(error.message, 'error');
+    const body = text.trim();
+    if (!body) return;
     setText('');
-    loadMsgs();
+    await post(body);
   };
 
   const post = async (body: string, audio?: string, image?: string) => {
     if (!friend) return onNotify('Choose a person first', 'error');
     const { error } = await supabase!.from('messages')
-      .insert({ sender: user!.id, receiver: friend.user_id, body, audio, image });
+      .insert({ sender: user!.id, receiver: friend.user_id, body, audio, image, reply: replyTo || undefined });
     if (error) return onNotify(error.message, 'error');
+    setReplyTo(null);
     loadMsgs();
   };
 
@@ -179,41 +198,96 @@ export function Friends({ friend, onSelect, onNotify, manage }: Props) {
         )}
       </div>
       {open && createPortal(
-        <div className="fixed inset-0 z-50 flex flex-col gap-3 bg-[#0D0A12] p-4 safe-pt safe-pb">
-          <div className="flex gap-2">{friend && <Photo id={friend.user_id} />}{picker}<button type="button" className={btn} onClick={() => setOpen(false)}>Close</button></div>
-          {!friend && <p className="text-sm opacity-80">1. Send your code to them. 2. Or type their code below and tap Connect.</p>}
-          {(manage || !friend) && <button type="button" className="text-left text-sm" onClick={() => setShowCode(!showCode)}>My code: <b className="select-all tracking-widest">{showCode ? code : '•••••••• (tap to show)'}</b></button>}
-          {(manage || !friend) && <div className="flex gap-2">
-            <input className="velvet-input min-w-0 flex-1 rounded-xl px-3 py-2 text-sm" placeholder="Enter their code" value={input} onChange={(e) => setInput(e.target.value)} />
-            <button type="button" className={btn} onClick={addFriend}>Connect</button>
-          </div>}
-          <div className="flex flex-1 flex-col-reverse overflow-y-auto">
-            <div className="space-y-2">
-              {msgs.map((m) => {
-                const mine = m.sender === user!.id;
+        <div className="fixed inset-0 z-50 flex flex-col bg-[#07060d] p-4 safe-pt safe-pb">
+          {view === 'list' || !friend ? (
+            <div className="flex-1 space-y-3 overflow-y-auto">
+              <div className="flex items-center justify-between">
+                <b className="text-2xl">Messages</b>
+                <button type="button" className={btn} onClick={() => setOpen(false)}>Close</button>
+              </div>
+              {friends.map((f) => {
+                const theirs = recent.filter((m) => m.sender === f.user_id || m.receiver === f.user_id);
+                const unread = theirs.filter((m) => m.sender === f.user_id && !m.seen_at).length;
                 return (
-                  <div key={m.id} className={mine ? 'text-right' : 'text-left'}>
-                    <div className={`inline-block max-w-[80%] rounded-2xl px-3 py-2 text-left text-sm ${mine ? 'bg-[#9F4562]' : 'bg-white/10'}`}>
-                      {m.is_question && <div className="text-[10px] opacity-70">Question</div>}
-                      {m.body}
-                      {m.image && <img src={m.image} alt="" className="mt-1 max-h-60 rounded-xl" />}
-                      {m.audio && <audio controls src={m.audio} className="mt-1 h-8 w-52" />}
-                    </div>
-                    {mine && <button type="button" className="block w-full text-right text-[10px] opacity-60" onClick={() => unsend(m.id)}>{m.seen_at ? '✓✓ Seen · ' : '✓ Sent · '}Unsend</button>}
-                  </div>
+                  <button key={f.user_id} type="button" className="flex w-full items-center gap-3 py-2 text-left"
+                    onClick={() => { localStorage.setItem('duovibe_friend', f.user_id); onSelect(f); setView('chat'); }}>
+                    <Photo id={f.user_id} />
+                    <span className="min-w-0 flex-1">
+                      <b className="block">{f.name}</b>
+                      <span className={`block truncate text-xs ${unread ? 'font-bold' : 'opacity-60'}`}>{theirs[0]?.body || 'Say hi 👋'}</span>
+                    </span>
+                    {unread > 0 && <span className="rg-gradient rounded-full px-2 py-0.5 text-xs font-bold text-[#1A0E16]">{unread}</span>}
+                  </button>
                 );
               })}
+              <div className="glass-card space-y-3 rounded-2xl p-3 text-sm">
+                <b>➕ New connection</b>
+                <p className="opacity-70">Send your code to them, or type theirs.</p>
+                <button type="button" className="block" onClick={() => setShowCode(!showCode)}>My code: <b className="select-all tracking-widest">{showCode ? code : '•••••••• (tap to show)'}</b></button>
+                <div className="flex gap-2">
+                  <input className="velvet-input min-w-0 flex-1 rounded-xl px-3 py-2 text-sm" placeholder="Their code" value={input} onChange={(e) => setInput(e.target.value)} />
+                  <button type="button" className={btn} onClick={addFriend}>Connect</button>
+                </div>
+              </div>
             </div>
-          </div>
-          {typing && <p className="text-xs opacity-70">{friend?.name} is typing...</p>}
-          {manage && friend && <button type="button" className="text-xs underline opacity-60" onClick={removeFriend}>Remove {friend.name}</button>}
-          <div className="flex gap-2">
-            <label className={btn}>📷<input type="file" accept="image/*" hidden onChange={(e) => { sendPhoto(e.target.files?.[0]); e.target.value = ''; }} /></label>
-            <input className="velvet-input min-w-0 flex-1 rounded-xl px-3 py-2 text-sm" placeholder="Message..." value={text} onChange={(e) => { setText(e.target.value); typingCh.current?.send({ type: 'broadcast', event: 'typing', payload: {} }); }} />
-            <button type="button" className={btn} onClick={send}>Send</button>
-            <button type="button" className={btn} onClick={record}>{rec ? '⏹' : '🎤'}</button>
-            <button type="button" className={btn} onClick={() => post('💗 Thinking of you')}>💗</button>
-          </div>
+          ) : (
+            <>
+              <div className="flex items-center gap-3 border-b border-white/10 pb-3">
+                <button type="button" className="px-2 text-2xl" aria-label="Back" onClick={() => { setView('list'); setReplyTo(null); }}>‹</button>
+                <Photo id={friend.user_id} />
+                <div className="min-w-0 flex-1">
+                  <b className="block truncate">{friend.name}</b>
+                  <span className="text-xs opacity-60">{typing ? 'typing...' : 'DuoVibe chat'}</span>
+                </div>
+                {manage && <button type="button" className="text-xs underline opacity-60" onClick={removeFriend}>Remove</button>}
+              </div>
+              <div className="flex flex-1 flex-col-reverse overflow-y-auto py-2">
+                <div className="space-y-2">
+                  {msgs.map((m, i) => {
+                    const mine = m.sender === user!.id;
+                    const date = new Date(m.created_at).toDateString();
+                    return (
+                      <div key={m.id}>
+                        {(i === 0 || new Date(msgs[i - 1].created_at).toDateString() !== date) && <p className="py-2 text-center text-[10px] opacity-50">{date}</p>}
+                        <div className={mine ? 'text-right' : 'text-left'}>
+                          <div onClick={() => setPicked(picked === m.id ? null : m.id)} className={`pop inline-block max-w-[80%] rounded-3xl px-4 py-2 text-left text-sm ${mine ? 'rg-gradient text-white' : 'bg-white/10'}`}>
+                            {m.reply && <div className="mb-1 border-l-2 border-white/60 pl-2 text-xs opacity-70">{m.reply}</div>}
+                            {m.is_question && <div className="text-[10px] opacity-80">Question</div>}
+                            {m.body}
+                            {m.image && <img src={m.image} alt="" className="mt-1 max-h-60 rounded-2xl" />}
+                            {m.audio && <audio controls src={m.audio} className="mt-1 h-8 w-52" />}
+                          </div>
+                          <div className="text-[10px] opacity-60">
+                            {m.liked && '❤️ '}{new Date(m.created_at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}
+                            {mine && (m.seen_at ? ' · Seen' : ' · Sent')}
+                          </div>
+                          {picked === m.id && (
+                            <div className="my-1 inline-flex gap-4 rounded-full bg-white/10 px-4 py-2 text-xs">
+                              <button type="button" onClick={() => { like(m.id); setPicked(null); }}>❤️ Like</button>
+                              <button type="button" onClick={() => { setReplyTo(m.body.slice(0, 120)); setPicked(null); }}>Reply</button>
+                              <button type="button" onClick={() => { navigator.clipboard?.writeText(m.body); setPicked(null); }}>Copy</button>
+                              {mine && <button type="button" className="text-red-300" onClick={() => unsend(m.id)}>Unsend</button>}
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+              {replyTo && <button type="button" className="truncate pb-1 text-left text-xs opacity-70" onClick={() => setReplyTo(null)}>Replying to: {replyTo} ✕</button>}
+              <div className="flex items-center gap-2">
+                <label className="text-2xl">📷<input type="file" accept="image/*" hidden onChange={(e) => { sendPhoto(e.target.files?.[0]); e.target.value = ''; }} /></label>
+                <input className="velvet-input min-w-0 flex-1 rounded-full px-4 py-2 text-sm" placeholder="Message..." value={text} onChange={(e) => { setText(e.target.value); typingCh.current?.send({ type: 'broadcast', event: 'typing', payload: {} }); }} />
+                {text.trim() ? <button type="button" className={btn} onClick={send}>Send</button> : (
+                  <>
+                    <button type="button" className="text-2xl" aria-label="Voice note" onClick={record}>{rec ? '⏹' : '🎤'}</button>
+                    <button type="button" className="text-2xl" aria-label="Send heart" onClick={() => post('❤️')}>❤️</button>
+                  </>
+                )}
+              </div>
+            </>
+          )}
         </div>,
         document.body,
       )}
@@ -228,7 +302,7 @@ export function Notifier({ onNotify }: { onNotify: Props['onNotify'] }) {
     if (!supabase || !user || user.isDemo) return;
     const ch = supabase.channel('inbox')
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages', filter: `receiver=eq.${user.id}` }, ({ new: m }) => {
-        navigator.vibrate?.(200);
+        if (localStorage.getItem('duovibe_vibrate') !== 'off') navigator.vibrate?.(200);
         onNotify(`New: ${String(m.body).slice(0, 60)}`, 'info');
       })
       .subscribe();

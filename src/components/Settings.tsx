@@ -2,6 +2,7 @@ import { useState } from 'react';
 
 const get = (k: string, d: string) => localStorage.getItem(`duovibe_${k}`) || d;
 const apply = () => {
+  document.documentElement.dataset.mode = get('mode', 'dusk');
   document.documentElement.dataset.accent = get('accent', 'neon');
   document.documentElement.dataset.motion = get('motion', 'on');
 };
@@ -18,6 +19,14 @@ export function Settings({ onNotify }: { onNotify: (m: string, t?: 'success') =>
   return (
     <div className="glass-card rounded-[24px] p-4 space-y-3 text-sm">
       <b>⚙️ Settings</b>
+      <details open>
+        <summary className="py-2">🌗 Appearance</summary>
+        <div className="flex gap-2">
+          {[['dusk', 'Twilight'], ['light', 'Light'], ['dark', 'Black']].map(([id, name]) => (
+            <button key={id} type="button" className={chip(get('mode', 'dusk') === id)} onClick={() => set('mode', id)}>{name}</button>
+          ))}
+        </div>
+      </details>
       <details>
         <summary className="py-2">🎨 Theme colour</summary>
         <div className="flex gap-2">
@@ -31,6 +40,22 @@ export function Settings({ onNotify }: { onNotify: (m: string, t?: 'success') =>
         <div className="flex gap-2">
           {['on', 'off'].map((v) => (
             <button key={v} type="button" className={chip(get('motion', 'on') === v)} onClick={() => set('motion', v)}>{v.toUpperCase()}</button>
+          ))}
+        </div>
+      </details>
+      <details>
+        <summary className="py-2">👀 Seen receipts</summary>
+        <div className="flex gap-2">
+          {['on', 'off'].map((v) => (
+            <button key={v} type="button" className={chip(get('receipts', 'on') === v)} onClick={() => set('receipts', v)}>{v.toUpperCase()}</button>
+          ))}
+        </div>
+      </details>
+      <details>
+        <summary className="py-2">📳 Message vibration</summary>
+        <div className="flex gap-2">
+          {['on', 'off'].map((v) => (
+            <button key={v} type="button" className={chip(get('vibrate', 'on') === v)} onClick={() => set('vibrate', v)}>{v.toUpperCase()}</button>
           ))}
         </div>
       </details>

@@ -68,14 +68,14 @@ export function StreakCard({ room, streak }: { room: GameRoom | null; streak: nu
 
 export const photoUrl = (id: string) => supabase?.storage.from('avatars').getPublicUrl(id).data.publicUrl;
 
-export function Photo({ id, v = 0 }: { id: string; v?: number }) {
+export function Photo({ id, v = 0, fallback = '🙂', size = 'h-10 w-10' }: { id: string; v?: number; fallback?: string; size?: string }) {
   const [bad, setBad] = useState(false);
   useEffect(() => setBad(false), [id, v]);
-  if (bad || !supabase) return <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white/10">🙂</span>;
-  return <img src={`${photoUrl(id)}?v=${v}`} onError={() => setBad(true)} alt="" className="h-10 w-10 shrink-0 rounded-full object-cover" />;
+  if (bad || !supabase) return <span className={`${size} flex shrink-0 items-center justify-center rounded-full bg-white/10 text-3xl`}>{fallback}</span>;
+  return <img src={`${photoUrl(id)}?v=${v}`} onError={() => setBad(true)} alt="" className={`${size} shrink-0 rounded-full object-cover`} />;
 }
 
-export function ProfilePhoto({ id, onNotify }: { id: string; onNotify: (m: string, t?: 'success' | 'error') => void }) {
+export function ProfilePhoto({ id, fallback, onNotify }: { fallback?: string; id: string; onNotify: (m: string, t?: 'success' | 'error') => void }) {
   const [v, setV] = useState(Date.now());
   const upload = async (file?: File) => {
     if (!file || !supabase) return;
@@ -86,9 +86,9 @@ export function ProfilePhoto({ id, onNotify }: { id: string; onNotify: (m: strin
     onNotify('Photo updated', 'success');
   };
   return (
-    <label className={`${card} flex items-center justify-center gap-3`}>
-      <Photo id={id} v={v} />
-      <span className={btn}>Change photo</span>
+    <label className="relative shrink-0">
+      <Photo id={id} v={v} fallback={fallback} size="h-20 w-20" />
+      <span className="absolute -bottom-1 -right-1 rounded-full rg-gradient px-2 py-1 text-xs">📷</span>
       <input type="file" accept="image/*" hidden onChange={(e) => upload(e.target.files?.[0])} />
     </label>
   );

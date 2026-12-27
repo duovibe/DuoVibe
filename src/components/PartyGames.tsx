@@ -12,7 +12,43 @@ const GAMES = {
   '⏱️ Category Blitz': 'fruits|movies|cities|sweets|animals|songs|cricket players|things in a kitchen'.split('|').map((t) => `Take turns naming ${t}. No repeats!`),
   '🎲 Dare Dice': 'Speak in rhymes for one minute|Do your best dance step|Sing the last song you heard|Give three compliments|Make a funny face for a selfie|Imitate the other player|Say a tongue twister three times|Walk like a model'.split('|'),
 };
-type Name = keyof typeof GAMES;
+// name | sentence | choices for the blank
+const EXTRA = `Would I Know|Guess my favourite _.|food,colour,movie,song,place,sport
+Name 5|Name five _ in ten seconds.|fruits,films,heroes,birds,countries,sweets
+Draw It|Draw a _ with your finger in the air. Others guess.|house,elephant,cycle,cake,boat,crown
+Hum It|Hum a _ song. Others guess.|sad,dance,cartoon,old,wedding,rain
+Mimic|Copy the voice of a _.|teacher,baby,newsreader,robot,villain,shopkeeper
+Debate|Argue for 30 seconds: why _ is the best.|tea,summer,dosa,night,rain,Monday
+Alphabet|Take turns, A to Z, naming _.|foods,animals,places,names,films,objects
+Memory Lane|Tell a memory about _.|school,a gift,a trip,a fight,a festival,food
+Rank It|Rank your top three _.|snacks,films,holidays,apps,songs,dreams
+Future|Predict our _ in ten years.|jobs,homes,friendship,hobbies,trips,looks
+Compliments|Compliment their _.|smile,kindness,style,voice,effort,humour
+Silent Signs|Without talking, explain _.|hunger,joy,a film,cooking,being late,cricket
+Rhyme Time|Take turns rhyming with _.|cat,day,light,blue,song,ring
+One Word|Describe _ in one word.|me,yourself,today,love,school,family
+Superpower|How would you use _ for one day?|flying,invisibility,mind reading,time travel,super speed,teleporting
+Desert Island|Pick three _ to take to an island.|foods,books,people,gadgets,songs,games
+Shop Owner|Sell me a _ in 30 seconds.|pencil,broken fan,sock,stone,spoon,leaf
+News Flash|Read breaking news about _.|our friendship,a missing samosa,a flying cow,homework,rain,a new pet
+Backwards|Say the word _ backwards.|friend,banana,holiday,school,chocolate,rainbow
+Counting|Count to 20 together, skipping multiples of _.|3,4,5,6,7,8
+Odd One Out|Say four _, one not matching. Others find it.|colours,foods,tools,sports,animals,cities
+Who Said It|Quote a famous _ line. Others guess.|movie,cartoon,teacher,parent,advert,song
+Plan A Day|Plan a perfect day with only _.|100 rupees,a bicycle,your home,a park,one friend,rain
+Riddle Me|Make up a riddle about a _.|clock,mango,shoe,phone,cloud,key
+Balance|Balance on one leg while naming _.|months,planets,colours,vegetables,states,films
+Movie Scene|Act a _ movie scene together.|comedy,action,horror,romantic,family,detective
+Chef Battle|Invent a dish using _.|banana,rice,bread,chocolate,potato,curd
+Teach Me|Teach me _ in one minute.|a dance step,a word,a trick,a recipe,a game,a doodle
+Interview|Interview them as a famous _.|actor,cricketer,chef,astronaut,singer,scientist
+Lucky Pick|Winner chooses the other's next _.|song,snack,profile emoji,joke,pose,game
+Gratitude|Say thank you for one thing about _.|today,our talks,your help,home,food,this week`.split('\n').map((row) => row.split('|'));
+const ALL: Record<string, string[]> = {
+  ...GAMES,
+  ...Object.fromEntries(EXTRA.map(([name, line, items]) => [`🎯 ${name}`, items.split(',').map((x) => line.replace('_', x))])),
+};
+type Name = string;
 
 export function PartyGames() {
   const [game, setGame] = useState<Name | null>(null);
@@ -27,7 +63,7 @@ export function PartyGames() {
   }, [time]);
 
   const next = (name: Name, cards: string[]) => {
-    const pool = cards.length ? cards : [...GAMES[name]].sort(() => Math.random() - 0.5);
+    const pool = cards.length ? cards : [...ALL[name]].sort(() => Math.random() - 0.5);
     setGame(name);
     setLeft(pool);
     setShow(false);
@@ -37,9 +73,10 @@ export function PartyGames() {
   const [question, answer] = (left[0] || '').split(' = ');
   return (
     <div className="glass-card rounded-[24px] p-4 space-y-3 text-center">
-      <b>Party Games · one phone</b>
-      <div className="grid grid-cols-2 gap-2">
-        {(Object.keys(GAMES) as Name[]).map((n) => (
+      <b>{game || `${Object.keys(ALL).length} Party Games`}</b>
+      {game && <button type="button" className="block text-sm underline" onClick={() => setGame(null)}>‹ All games</button>}
+      <div className={game ? 'hidden' : 'grid grid-cols-2 gap-2'}>
+        {Object.keys(ALL).map((n) => (
           <button key={n} type="button" className="glass-soft rounded-xl px-2 py-3 text-xs font-bold" onClick={() => next(n, [])}>{n}</button>
         ))}
       </div>
