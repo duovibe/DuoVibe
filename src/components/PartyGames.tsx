@@ -50,11 +50,12 @@ const ALL: Record<string, string[]> = {
 };
 type Name = string;
 
-export function PartyGames() {
-  const [game, setGame] = useState<Name | null>(null);
-  const [left, setLeft] = useState<string[]>([]);
+export const PARTY_NAMES = Object.keys(ALL);
+
+export function PartyGames({ only }: { only: Name }) {
+  const [left, setLeft] = useState<string[]>(() => [...ALL[only]].sort(() => Math.random() - 0.5));
   const [show, setShow] = useState(false);
-  const [time, setTime] = useState(0);
+  const [time, setTime] = useState(only === '⚡ Rapid Fire' ? 5 : 0);
 
   useEffect(() => {
     if (time <= 0) return;
@@ -62,32 +63,19 @@ export function PartyGames() {
     return () => clearTimeout(t);
   }, [time]);
 
-  const next = (name: Name, cards: string[]) => {
-    const pool = cards.length ? cards : [...ALL[name]].sort(() => Math.random() - 0.5);
-    setGame(name);
-    setLeft(pool);
+  const next = () => {
+    setLeft(left.length > 1 ? left.slice(1) : [...ALL[only]].sort(() => Math.random() - 0.5));
     setShow(false);
-    setTime(name === '⚡ Rapid Fire' ? 5 : 0);
+    setTime(only === '⚡ Rapid Fire' ? 5 : 0);
   };
 
   const [question, answer] = (left[0] || '').split(' = ');
   return (
-    <div className="glass-card rounded-[24px] p-4 space-y-3 text-center">
-      <b>{game || `${Object.keys(ALL).length} Party Games`}</b>
-      {game && <button type="button" className="block text-sm underline" onClick={() => setGame(null)}>‹ All games</button>}
-      <div className={game ? 'hidden' : 'grid grid-cols-2 gap-2'}>
-        {Object.keys(ALL).map((n) => (
-          <button key={n} type="button" className="glass-soft rounded-xl px-2 py-3 text-xs font-bold" onClick={() => next(n, [])}>{n}</button>
-        ))}
-      </div>
-      {game && (
-        <div className="space-y-3">
-          <p className="text-lg">{question}</p>
-          {game === '⚡ Rapid Fire' && <p className="text-2xl">{time || 'Time!'}</p>}
-          {answer && (show ? <p>{answer}</p> : <button type="button" className="underline text-sm" onClick={() => setShow(true)}>Show answer</button>)}
-          <button type="button" className="rounded-xl rg-gradient px-5 py-2 text-xs font-bold text-[#1A0E16]" onClick={() => next(game, left.slice(1))}>Next card</button>
-        </div>
-      )}
+    <div className="glass-card space-y-6 rounded-[28px] p-6 text-center">
+      <p key={question} className="pop text-2xl font-bold">{question}</p>
+      {only === '⚡ Rapid Fire' && <p className="text-4xl">{time || 'Time!'}</p>}
+      {answer && (show ? <p className="text-xl">{answer}</p> : <button type="button" className="text-sm underline" onClick={() => setShow(true)}>Show answer</button>)}
+      <button type="button" className="rounded-xl rg-gradient px-8 py-3 text-sm font-bold text-[#1A0E16]" onClick={next}>Next card</button>
     </div>
   );
 }

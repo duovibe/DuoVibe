@@ -22,7 +22,7 @@ export function Settings({ onNotify }: { onNotify: (m: string, t?: 'success') =>
       <details open>
         <summary className="py-2">🌗 Appearance</summary>
         <div className="flex gap-2">
-          {[['dusk', 'Twilight'], ['light', 'Light'], ['dark', 'Black']].map(([id, name]) => (
+          {[['dusk', 'Midnight'], ['plum', 'Plum'], ['forest', 'Forest'], ['light', 'Light']].map(([id, name]) => (
             <button key={id} type="button" className={chip(get('mode', 'dusk') === id)} onClick={() => set('mode', id)}>{name}</button>
           ))}
         </div>

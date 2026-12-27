@@ -74,20 +74,5 @@ function TapBattle() {
   );
 }
 
-const GAMES = { '❌ Tic Tac Toe': TicTacToe, '🧠 Memory Match': Memory, '👆 Tap Battle': TapBattle };
+export const MINI = { '❌ Tic Tac Toe': TicTacToe, '🧠 Memory Match': Memory, '👆 Tap Battle': TapBattle };
 
-export function MiniGames() {
-  const [name, setName] = useState<keyof typeof GAMES | null>(null);
-  const Game = name && GAMES[name];
-  return (
-    <div className="glass-card rounded-[24px] p-4 space-y-3 text-center">
-      <b>Mini Games · play together</b>
-      <div className="grid grid-cols-3 gap-2">
-        {(Object.keys(GAMES) as (keyof typeof GAMES)[]).map((n) => (
-          <button key={n} type="button" className="glass-soft rounded-xl px-1 py-3 text-xs font-bold" onClick={() => setName(n)}>{n}</button>
-        ))}
-      </div>
-      {Game && <Game />}
-    </div>
-  );
-}
