@@ -1,6 +1,5 @@
 import { BondPicker, getBond } from '../components/Bond';
 import { markSeen, seenQuestions } from '../data/unlimitedGenerator';
-import { MoodBar, savedMood } from '../components/Extras';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence } from 'framer-motion';
 import {
@@ -89,7 +88,7 @@ export function QuestionsScreen({
   const [friend, setFriend] = useState<Friend | null>(null);
   const [tab, setTab] = useState<DeckTab>(getBond() || initialAudience);
   const [bond, setBond] = useState(getBond());
-  const [category, setCategory] = useState<QuestionCategory>(savedMood()?.category || 'All');
+  const [category, setCategory] = useState<QuestionCategory>('All');
   const [deck, setDeck] = useState<QuestionItem[]>([]);
   const [index, setIndex] = useState(0);
   const [generatedCount, setGeneratedCount] = useState(0);
@@ -293,9 +292,8 @@ export function QuestionsScreen({
 
         <Friends friend={friend} onSelect={setFriend} onNotify={onNotify} />
 
-        <MoodBar onPick={(m) => setCategory(m.category)} />
 
-        {!bond && <BondPicker friendId={friend?.user_id} value={bond} onPick={(b) => { setBond(b); setTab(b); }} />}
+        {!bond && <BondPicker full friendId={friend?.user_id} value={bond} onPick={(b) => { setBond(b); setTab(b); }} />}
 
         {/* Audience tabs */}
         <div className="no-scrollbar flex gap-2 overflow-x-auto pb-2.5">
