@@ -1,3 +1,5 @@
+import { BondPicker, getBond } from '../components/Bond';
+import { markSeen, seenQuestions } from '../data/unlimitedGenerator';
 import { MoodBar, savedMood } from '../components/Extras';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence } from 'framer-motion';
@@ -84,7 +86,8 @@ export function QuestionsScreen({
   setSheetOpen,
 }: QuestionsScreenProps) {
   const [friend, setFriend] = useState<Friend | null>(null);
-  const [tab, setTab] = useState<DeckTab>(initialAudience);
+  const [tab, setTab] = useState<DeckTab>(getBond() || initialAudience);
+  const [bond, setBond] = useState(getBond());
   const [category, setCategory] = useState<QuestionCategory>(savedMood()?.category || 'All');
   const [deck, setDeck] = useState<QuestionItem[]>([]);
   const [index, setIndex] = useState(0);
@@ -103,7 +106,8 @@ export function QuestionsScreen({
   const buildDeck = useCallback(
     (targetTab: DeckTab, targetCategory: QuestionCategory) => {
       if (targetTab === 'saved') return;
-      const base = [...customQuestions, ...CURATED_QUESTIONS].filter(
+      const used = seenQuestions();
+      const base = [...customQuestions, ...CURATED_QUESTIONS.filter((q) => !used.has(q.text.toLowerCase()))].filter(
         (q) => q.audience === targetTab && (targetCategory === 'All' || q.category === targetCategory),
       );
       const shuffled = shuffleArray(base);
@@ -122,6 +126,17 @@ export function QuestionsScreen({
   useEffect(() => {
     buildDeck(tab, category);
   }, [tab, category, buildDeck]);
+
+  useEffect(() => {
+    const b = getBond(friend?.user_id);
+    setBond(b);
+    if (b) setTab(b);
+  }, [friend?.user_id]);
+
+  // Remember every card that was shown, even after the app is closed
+  useEffect(() => {
+    if (tab !== 'saved') markSeen(deck[index]?.text);
+  }, [deck, index, tab]);
 
   // Automatically replenish the queue before the user ever reaches the end!
   useEffect(() => {
@@ -279,9 +294,11 @@ export function QuestionsScreen({
 
         <MoodBar onPick={(m) => setCategory(m.category)} />
 
+        {!bond && <BondPicker friendId={friend?.user_id} value={bond} onPick={(b) => { setBond(b); setTab(b); }} />}
+
         {/* Audience tabs */}
         <div className="no-scrollbar flex gap-2 overflow-x-auto pb-2.5">
-          {TABS.map((t) => {
+          {TABS.filter((t) => t.id === (bond || initialAudience) || t.id === 'saved').map((t) => {
             const active = tab === t.id;
             return (
               <button

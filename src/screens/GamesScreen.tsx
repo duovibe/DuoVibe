@@ -1,3 +1,4 @@
+import { PartyGames } from '../components/PartyGames';
 import { useState } from 'react';
 import { MoodBar, savedMood } from '../components/Extras';
 import { motion } from 'framer-motion';
@@ -47,6 +48,8 @@ export function GamesScreen({ onSelectGame }: GamesScreenProps) {
         </div>
 
         <MoodBar onPick={setMood} />
+
+        <PartyGames />
 
         <div className="space-y-3">
           {games.map((game, idx) => {

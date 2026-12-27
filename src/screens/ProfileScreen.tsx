@@ -1,3 +1,5 @@
+import { Friends, type Friend } from '../components/Friends';
+import { BondPicker, getBond } from '../components/Bond';
 import { ProfilePhoto } from '../components/Extras';
 import { useState } from 'react';
 import { LogOut, ShieldCheck, Save, Sparkles, Database, RotateCcw } from 'lucide-react';
@@ -16,6 +18,8 @@ interface ProfileScreenProps {
 const AVATARS = ['✨', '🦋', '💗', '🔥', '🌙', '👑', '🫶', '🍓', '⚡', '🎧', '🌹', '💫'];
 
 export function ProfileScreen({ user, stats, favoritesCount, onNotify }: ProfileScreenProps) {
+  const [friend, setFriend] = useState<Friend | null>(null);
+  const [bond, setBond] = useState(getBond());
   const { updateProfile, signOut, supabaseReady } = useAuth();
   const [name, setName] = useState(user.name);
   const [gender, setGender] = useState<Gender>(user.gender);
@@ -77,6 +81,9 @@ export function ProfileScreen({ user, stats, favoritesCount, onNotify }: Profile
         </div>
 
         <ProfilePhoto id={user.id} onNotify={onNotify} />
+
+        <Friends manage friend={friend} onSelect={(x) => { setFriend(x); setBond(getBond(x?.user_id)); }} onNotify={onNotify} />
+        <BondPicker friendId={friend?.user_id} value={bond} onPick={setBond} />
 
         {/* Edit Profile Form */}
         <div className="glass-card rounded-[28px] p-5 space-y-4">
