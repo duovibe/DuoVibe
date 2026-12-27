@@ -43,6 +43,16 @@ export function DailyQuestion() {
 
   useEffect(() => { load(); }, [load]);
 
+  const [memories, setMemories] = useState<{ day: string; user_id: string; answer: string }[]>([]);
+  const showMemories = async () => {
+    if (!supabase || !user) return;
+    const ids = friend ? [user.id, friend.user_id] : [user.id];
+    const { data } = await supabase.from('daily_answers').select('day,user_id,answer')
+      .in('user_id', ids).order('day', { ascending: false }).limit(20);
+    setMemories(data || []);
+    if (!data?.length) setStatus('No memories yet');
+  };
+
   const send = async () => {
     if (!supabase || !user || !answer.trim()) return;
     const { error } = await supabase.from('daily_answers')
@@ -68,6 +78,13 @@ export function DailyQuestion() {
           <button type="button" className="text-xs underline opacity-70" onClick={load}>Refresh</button>
         </div>
       )}
+      <button type="button" className="text-xs underline opacity-70" onClick={showMemories}>Our memories</button>
+      {memories.map((m) => (
+        <p key={m.day + m.user_id} className="text-xs">
+          <span className="opacity-60">{m.day} · {QUESTIONS[(Date.parse(m.day) / 86400000) % QUESTIONS.length]}</span><br />
+          {m.user_id === user?.id ? 'You' : friend?.name}: {m.answer}
+        </p>
+      ))}
       {status && <p className="text-xs opacity-70">{status}</p>}
     </div>
   );

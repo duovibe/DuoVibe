@@ -1,18 +1,20 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useAuth } from '../context/AuthContext';
 import { supabase } from '../lib/supabase';
 import { Photo } from './Extras';
 
 export interface Friend { user_id: string; name: string }
-interface Msg { id: string; sender: string; body: string; is_question: boolean; audio?: string }
+interface Msg { id: string; sender: string; body: string; is_question: boolean; audio?: string; image?: string; seen_at?: string }
 interface Props {
+  manage?: boolean;
   friend: Friend | null;
   onSelect: (f: Friend | null) => void;
   onNotify: (m: string, tone?: 'success' | 'error' | 'info') => void;
 }
 
-export function Friends({ friend, onSelect, onNotify }: Props) {
+export function Friends({ friend, onSelect, onNotify, manage }: Props) {
+  const [showCode, setShowCode] = useState(false);
   const { user } = useAuth();
   const [friends, setFriends] = useState<Friend[]>([]);
   const [code, setCode] = useState('');
@@ -21,6 +23,8 @@ export function Friends({ friend, onSelect, onNotify }: Props) {
   const [msgs, setMsgs] = useState<Msg[]>([]);
   const [open, setOpen] = useState(false);
   const [rec, setRec] = useState<MediaRecorder | null>(null);
+  const [typing, setTyping] = useState(false);
+  const typingCh = useRef<any>(null);
   const online = Boolean(supabase && user && !user.isDemo);
 
   const loadFriends = useCallback(async () => {
@@ -43,6 +47,7 @@ export function Friends({ friend, onSelect, onNotify }: Props) {
       .or(`sender.eq.${id},receiver.eq.${id}`)
       .order('created_at', { ascending: false }).limit(100);
     setMsgs((data || []).reverse());
+    if (data?.some((m) => m.sender === id && !m.seen_at)) await supabase.rpc('mark_seen', { p_from: id });
   }, [friend?.user_id]);
 
   useEffect(() => {
@@ -53,6 +58,43 @@ export function Friends({ friend, onSelect, onNotify }: Props) {
       .subscribe();
     return () => { supabase?.removeChannel(ch); };
   }, [open, loadMsgs]);
+
+  useEffect(() => {
+    if (!supabase || !open || !friend || !user) return;
+    let timer = 0;
+    const ch = supabase.channel(`typing-${[user.id, friend.user_id].sort().join('-')}`)
+      .on('broadcast', { event: 'typing' }, () => {
+        setTyping(true);
+        clearTimeout(timer);
+        timer = window.setTimeout(() => setTyping(false), 2000);
+      })
+      .subscribe();
+    typingCh.current = ch;
+    return () => { clearTimeout(timer); setTyping(false); supabase?.removeChannel(ch); };
+  }, [open, friend?.user_id]);
+
+  const sendPhoto = (file?: File) => {
+    if (!file) return;
+    const img = new Image();
+    img.onload = () => {
+      // shrink the photo so it sends quickly
+      const scale = Math.min(1, 900 / Math.max(img.width, img.height));
+      const c = document.createElement('canvas');
+      c.width = img.width * scale;
+      c.height = img.height * scale;
+      c.getContext('2d')!.drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(img.src);
+      post('📷 Photo', undefined, c.toDataURL('image/jpeg', 0.6));
+    };
+    img.src = URL.createObjectURL(file);
+  };
+
+  const removeFriend = async () => {
+    if (!friend || !window.confirm(`Remove ${friend.name}?`)) return;
+    const { error } = await supabase!.rpc('remove_friend', { p_friend: friend.user_id });
+    if (error) return onNotify(error.message, 'error');
+    loadFriends();
+  };
 
   const addFriend = async () => {
     const { error } = await supabase!.rpc('add_friend', { p_code: input });
@@ -71,10 +113,10 @@ export function Friends({ friend, onSelect, onNotify }: Props) {
     loadMsgs();
   };
 
-  const post = async (body: string, audio?: string) => {
+  const post = async (body: string, audio?: string, image?: string) => {
     if (!friend) return onNotify('Choose a person first', 'error');
     const { error } = await supabase!.from('messages')
-      .insert({ sender: user!.id, receiver: friend.user_id, body, audio });
+      .insert({ sender: user!.id, receiver: friend.user_id, body, audio, image });
     if (error) return onNotify(error.message, 'error');
     loadMsgs();
   };
@@ -127,16 +169,16 @@ export function Friends({ friend, onSelect, onNotify }: Props) {
     <>
       <div className="mb-3 flex gap-2">
         {picker}
-        <button type="button" className={btn} onClick={() => setOpen(true)}>Chat / Code</button>
+        <button type="button" className={btn} onClick={() => setOpen(true)}>{manage ? 'Manage' : 'Chat'}</button>
       </div>
       {open && createPortal(
         <div className="fixed inset-0 z-50 flex flex-col gap-3 bg-[#0D0A12] p-4 safe-pt safe-pb">
           <div className="flex gap-2">{friend && <Photo id={friend.user_id} />}{picker}<button type="button" className={btn} onClick={() => setOpen(false)}>Close</button></div>
-          <p className="text-sm">My code: <b className="select-all tracking-widest">{code}</b></p>
-          <div className="flex gap-2">
+          {manage && <button type="button" className="text-left text-sm" onClick={() => setShowCode(!showCode)}>My code: <b className="select-all tracking-widest">{showCode ? code : '•••••••• (tap to show)'}</b></button>}
+          {manage && <div className="flex gap-2">
             <input className="velvet-input min-w-0 flex-1 rounded-xl px-3 py-2 text-sm" placeholder="Enter their code" value={input} onChange={(e) => setInput(e.target.value)} />
             <button type="button" className={btn} onClick={addFriend}>Connect</button>
-          </div>
+          </div>}
           <div className="flex flex-1 flex-col-reverse overflow-y-auto">
             <div className="space-y-2">
               {msgs.map((m) => {
@@ -146,16 +188,20 @@ export function Friends({ friend, onSelect, onNotify }: Props) {
                     <div className={`inline-block max-w-[80%] rounded-2xl px-3 py-2 text-left text-sm ${mine ? 'bg-[#9F4562]' : 'bg-white/10'}`}>
                       {m.is_question && <div className="text-[10px] opacity-70">Question</div>}
                       {m.body}
+                      {m.image && <img src={m.image} alt="" className="mt-1 max-h-60 rounded-xl" />}
                       {m.audio && <audio controls src={m.audio} className="mt-1 h-8 w-52" />}
                     </div>
-                    {mine && <button type="button" className="block w-full text-right text-[10px] opacity-60" onClick={() => unsend(m.id)}>Unsend</button>}
+                    {mine && <button type="button" className="block w-full text-right text-[10px] opacity-60" onClick={() => unsend(m.id)}>{m.seen_at ? '✓✓ Seen · ' : '✓ Sent · '}Unsend</button>}
                   </div>
                 );
               })}
             </div>
           </div>
+          {typing && <p className="text-xs opacity-70">{friend?.name} is typing...</p>}
+          {manage && friend && <button type="button" className="text-xs underline opacity-60" onClick={removeFriend}>Remove {friend.name}</button>}
           <div className="flex gap-2">
-            <input className="velvet-input min-w-0 flex-1 rounded-xl px-3 py-2 text-sm" placeholder="Message..." value={text} onChange={(e) => setText(e.target.value)} />
+            <label className={btn}>📷<input type="file" accept="image/*" hidden onChange={(e) => { sendPhoto(e.target.files?.[0]); e.target.value = ''; }} /></label>
+            <input className="velvet-input min-w-0 flex-1 rounded-xl px-3 py-2 text-sm" placeholder="Message..." value={text} onChange={(e) => { setText(e.target.value); typingCh.current?.send({ type: 'broadcast', event: 'typing', payload: {} }); }} />
             <button type="button" className={btn} onClick={send}>Send</button>
             <button type="button" className={btn} onClick={record}>{rec ? '⏹' : '🎤'}</button>
             <button type="button" className={btn} onClick={() => post('💗 Thinking of you')}>💗</button>
