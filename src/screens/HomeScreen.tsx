@@ -1,3 +1,5 @@
+import { Levels, SpecialDay } from '../components/Levels';
+import { DailyQuestion } from '../components/DailyQuestion';
 import { SpinWheel, StreakCard } from '../components/Extras';
 import { motion } from 'framer-motion';
 import {
@@ -276,6 +278,12 @@ export function HomeScreen({
             ))}
           </div>
         </section>
+
+        <Levels stats={stats} />
+
+        <DailyQuestion />
+
+        <SpecialDay />
 
         <SpinWheel />
         <StreakCard room={activeRoom} streak={stats.streakCount} />
