@@ -177,3 +177,27 @@ button:active { scale: 0.95; }
 @media (prefers-reduced-motion: reduce) {
   .glass-card, .rg-gradient { animation: none; }
 }
+
+/* Neon dark theme */
+html { --a: #ff4d8d; --b: #8b5cf6; --c: #22d3ee; }
+html[data-accent="ocean"] { --a: #22d3ee; --b: #3b82f6; --c: #34d399; }
+html[data-accent="gold"] { --a: #fbbf24; --b: #f97316; --c: #f472b6; }
+body {
+  background: radial-gradient(circle at 15% 10%, color-mix(in srgb, var(--a) 24%, transparent), transparent 40%),
+    radial-gradient(circle at 90% 35%, color-mix(in srgb, var(--b) 26%, transparent), transparent 45%),
+    radial-gradient(circle at 40% 95%, color-mix(in srgb, var(--c) 18%, transparent), transparent 45%), #07060d !important;
+}
+.glass-card {
+  background-image: linear-gradient(150deg, color-mix(in srgb, var(--a) 16%, transparent), rgba(255,255,255,0.03) 45%, color-mix(in srgb, var(--b) 18%, transparent));
+  border-color: color-mix(in srgb, var(--a) 35%, transparent);
+  box-shadow: 0 16px 40px -20px var(--b), inset 0 1px 0 rgba(255,255,255,0.1);
+}
+.glass-card:nth-child(2) { animation-delay: 0.08s; }
+.glass-card:nth-child(3) { animation-delay: 0.16s; }
+.glass-card:nth-child(n+4) { animation-delay: 0.24s; }
+.rg-gradient { background-image: linear-gradient(120deg, var(--a), var(--c), var(--b), var(--a)) !important; box-shadow: 0 8px 22px -8px var(--a); }
+.glass-soft { border: 1px solid color-mix(in srgb, var(--c) 30%, transparent); }
+button:active { scale: 0.92; filter: brightness(1.35); }
+.pop { animation: pop 0.3s ease-out; }
+@keyframes pop { from { scale: 0.4; opacity: 0; } 60% { scale: 1.15; } to { scale: 1; opacity: 1; } }
+html[data-motion="off"] * { animation: none !important; transition: none !important; }
