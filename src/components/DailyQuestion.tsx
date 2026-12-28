@@ -20,6 +20,8 @@ const QUESTIONS = [
   'What is a funny thing that happened to you?',
 ];
 
+const answers = new Map<string, { mine: string; theirs: string }>();
+
 export function DailyQuestion() {
   const { user } = useAuth();
   const [friend, setFriend] = useState<Friend | null>(null);
@@ -31,17 +33,28 @@ export function DailyQuestion() {
   const question = QUESTIONS[day % QUESTIONS.length];
 
   const date = new Date(day * 86400000).toISOString().slice(0, 10);
-  const [mine, setMine] = useState('');
-  const [theirs, setTheirs] = useState('');
+  const key = `${user?.id}|${date}|${friend?.user_id}`;
+  const [mine, setMine] = useState(() => answers.get(key)?.mine || '');
+  const [theirs, setTheirs] = useState(() => answers.get(key)?.theirs || '');
 
   const load = useCallback(async () => {
     if (!supabase || !user || user.isDemo) return;
     const { data } = await supabase.from('daily_answers').select('user_id,answer').eq('day', date);
-    setMine(data?.find((r) => r.user_id === user.id)?.answer || '');
-    setTheirs(data?.find((r) => r.user_id === friend?.user_id)?.answer || '');
+    if (!data) return;
+    const next = {
+      mine: data.find((r) => r.user_id === user.id)?.answer || '',
+      theirs: data.find((r) => r.user_id === friend?.user_id)?.answer || '',
+    };
+    answers.set(key, next);
+    setMine(next.mine);
+    setTheirs(next.theirs);
   }, [user?.id, friend?.user_id, date]);
 
-  useEffect(() => { load(); }, [load]);
+  useEffect(() => {
+    const saved = answers.get(key);
+    if (saved) { setMine(saved.mine); setTheirs(saved.theirs); }
+    load();
+  }, [load]);
 
   const [memories, setMemories] = useState<{ day: string; user_id: string; answer: string }[]>([]);
   const showMemories = async () => {

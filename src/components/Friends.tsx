@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useAuth } from '../context/AuthContext';
 import { supabase } from '../lib/supabase';
@@ -13,12 +13,24 @@ interface Props {
   onNotify: (m: string, tone?: 'success' | 'error' | 'info') => void;
 }
 
+// Remembered between screens, so nothing blinks when you change tabs
+const cacheKey = (id?: string) => `friends_cache_${id}`;
+const cached = (id?: string): { code: string; list: Friend[] } | null => {
+  try {
+    return JSON.parse(localStorage.getItem(cacheKey(id)) || 'null');
+  } catch {
+    return null;
+  }
+};
+const chosen = (list: Friend[]) => list.find((f) => f.user_id === localStorage.getItem('duovibe_friend')) || list[0] || null;
+
 export function Friends({ friend, onSelect, onNotify, manage }: Props) {
   const [showCode, setShowCode] = useState(false);
   // Step-by-step help while nobody is connected
   const { user } = useAuth();
-  const [friends, setFriends] = useState<Friend[]>([]);
-  const [code, setCode] = useState('');
+  const [friends, setFriends] = useState<Friend[]>(() => cached(user?.id)?.list || []);
+  const [code, setCode] = useState(() => cached(user?.id)?.code || '');
+  const [loaded, setLoaded] = useState(() => Boolean(cached(user?.id)));
   const [input, setInput] = useState('');
   const [text, setText] = useState('');
   const [msgs, setMsgs] = useState<Msg[]>([]);
@@ -32,13 +44,22 @@ export function Friends({ friend, onSelect, onNotify, manage }: Props) {
   const [recent, setRecent] = useState<Msg[]>([]);
   const online = Boolean(supabase && user && !user.isDemo);
 
+  // Show the saved person before the screen is drawn
+  useLayoutEffect(() => {
+    const saved = cached(user?.id);
+    if (saved) onSelect(chosen(saved.list));
+  }, [user?.id]);
+
   const loadFriends = useCallback(async () => {
     if (!supabase || !user || user.isDemo) return;
     const mine = await supabase.rpc('my_code', { p_name: user.name });
     if (mine.data) setCode(mine.data);
-    const { data } = await supabase.from('friend_codes').select('user_id,name').neq('user_id', user.id);
+    const { data, error } = await supabase.from('friend_codes').select('user_id,name').neq('user_id', user.id);
+    if (error) return; // keep the saved list when offline
     const list: Friend[] = data || [];
     setFriends(list);
+    setLoaded(true);
+    localStorage.setItem(cacheKey(user.id), JSON.stringify({ code: mine.data || cached(user.id)?.code || '', list }));
     const saved = localStorage.getItem('duovibe_friend');
     onSelect(list.find((f) => f.user_id === saved) || list[0] || null);
   }, [user?.id]);
@@ -188,7 +209,9 @@ export function Friends({ friend, onSelect, onNotify, manage }: Props) {
   return (
     <>
       <div className="mb-3 flex gap-2">
-        {friends.length === 0 ? (
+        {!loaded ? (
+          <div className="h-10 w-full" />
+        ) : friends.length === 0 ? (
           <button type="button" className={`${btn} w-full py-3 text-sm`} onClick={() => setOpen(true)}>➕ Connect your bestie or partner</button>
         ) : (
           <>
