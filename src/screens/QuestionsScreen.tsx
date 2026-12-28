@@ -134,6 +134,16 @@ export function QuestionsScreen({
     if (b) setTab(b);
   }, [friend?.user_id]);
 
+  useEffect(() => {
+    const sync = () => {
+      const b = getBond(localStorage.getItem('duovibe_friend') || undefined);
+      setBond(b);
+      if (b) setTab(b);
+    };
+    window.addEventListener('duovibe-pick', sync);
+    return () => window.removeEventListener('duovibe-pick', sync);
+  }, []);
+
   // Remember every card that was shown, even after the app is closed
   useEffect(() => {
     if (tab !== 'saved') markSeen(deck[index]?.text);
