@@ -1,3 +1,4 @@
+import { AppLock } from './components/AppLock';
 import './components/Settings';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
@@ -306,6 +307,7 @@ function DuoVibeShell() {
 
       <Notifier onNotify={notify} />
       <CloudSync />
+      <AppLock />
 
       <BottomNav
         active={tab}
