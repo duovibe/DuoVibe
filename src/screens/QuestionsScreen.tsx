@@ -1,3 +1,4 @@
+import { Send } from 'lucide-react';
 import { BondPicker, getBond } from '../components/Bond';
 import { markSeen, seenQuestions } from '../data/unlimitedGenerator';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -166,21 +167,20 @@ export function QuestionsScreen({
 
   const { user } = useAuth();
 
+  // The send button: puts the question in the chosen person's chat
+  const handleSend = async () => {
+    if (!topCard) return;
+    if (!supabase || !user || !friend) return onNotify('Connect and choose a person first', 'info');
+    const { error } = await supabase
+      .from('messages')
+      .insert({ sender: user.id, receiver: friend.user_id, body: topCard.text, is_question: true });
+    onNotify(error ? 'Could not send' : `Sent to ${friend.name}`, error ? 'error' : 'success');
+    if (!error) setIndex((i) => i + 1);
+  };
+
+  // Swiping right only saves
   const handleSaveAndNext = () => {
     if (!topCard) return;
-    if (supabase && user && friend) {
-      supabase
-        .from('messages')
-        .insert({ sender: user.id, receiver: friend.user_id, body: topCard.text, is_question: true })
-        .then(({ error }) =>
-          onNotify(error ? 'Could not send' : `Sent to ${friend.name}`, error ? 'error' : 'success'),
-        );
-      if (!favIds.has(topCard.id)) onToggleFavorite(topCard);
-      setIndex((i) => i + 1);
-      onSwiped();
-      storage.bumpStat('questionsSwiped', 1);
-      return;
-    }
     if (!favIds.has(topCard.id)) {
       onToggleFavorite(topCard);
       onNotify('Saved to your favorites!', 'success');
@@ -443,16 +443,11 @@ export function QuestionsScreen({
 
               <button
                 type="button"
-                onClick={() => {
-                  haptics.success();
-                  handleSaveAndNext();
-                }}
+                onClick={handleSend}
                 className="flex h-14 w-14 items-center justify-center rounded-full rg-gradient text-[#1A0E16] shadow-[0_12px_30px_-8px_rgba(217,140,142,0.65)] active:scale-90 transition"
-                aria-label="Save favorite"
+                aria-label="Send to chat"
               >
-                <Heart
-                  className={`h-6 w-6 ${topCard && favIds.has(topCard.id) ? 'fill-current' : ''}`}
-                />
+                <Send className="h-6 w-6" />
               </button>
 
               <button
