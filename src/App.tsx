@@ -235,12 +235,12 @@ function DuoVibeShell() {
       <AnimatePresence mode="wait">
         <motion.main
           key={tab}
-          initial={{ opacity: 0, x: slideRef.current.dir * 80 }}
+          initial={{ opacity: 0, x: slideRef.current.dir * 24 }}
           animate={{ opacity: 1, x: 0 }}
           exit={{ opacity: 0 }}
           onTouchStart={onTouchStart}
           onTouchEnd={onTouchEnd}
-          transition={{ duration: 0.2, ease: 'easeOut' }}
+          transition={{ duration: 0.12 }}
           className="h-full w-full"
         >
           {tab === 'home' && (
