@@ -2,7 +2,7 @@ import { MORE } from '../components/MoreGames';
 import { BOARD } from '../components/BoardGames';
 import { GameArt } from '../components/GameArt';
 import { TOOLS } from '../components/Tools';
-import { useState, type ComponentType } from 'react';
+import { useEffect, useState, type ComponentType } from 'react';
 import { createPortal } from 'react-dom';
 import { ARCADE } from '../components/ArcadeGames';
 import { MINI } from '../components/MiniGames';
@@ -17,6 +17,12 @@ const PLAY: Record<string, ComponentType> = { ...MINI, ...ARCADE, ...TOOLS, ...B
 export function GamesScreen(_props: GamesScreenProps) {
   const [tab, setTab] = useState<'arcade' | 'party'>('arcade');
   const [game, setGame] = useState<string | null>(null);
+  // Close this screen when a bottom button is used
+  useEffect(() => {
+    const close = () => setGame(null);
+    window.addEventListener('duovibe-tab', close);
+    return () => window.removeEventListener('duovibe-tab', close);
+  }, []);
   const Game = game ? PLAY[game] : null;
   const names = tab === 'arcade' ? Object.keys(PLAY) : PARTY_NAMES;
 

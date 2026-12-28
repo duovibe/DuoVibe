@@ -5,7 +5,7 @@ import { SafetyBox } from '../components/SafetyBox';
 import { Friends, type Friend } from '../components/Friends';
 import { BondPicker, getBond } from '../components/Bond';
 import { ProfilePhoto } from '../components/Extras';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { LogOut, ShieldCheck, Save, Sparkles, Database, RotateCcw } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { haptics } from '../lib/haptics';
@@ -23,6 +23,12 @@ const AVATARS = ['✨', '🦋', '💗', '🔥', '🌙', '👑', '🫶', '🍓', 
 
 export function ProfileScreen({ user, stats, favoritesCount, onNotify }: ProfileScreenProps) {
   const [menu, setMenu] = useState(false);
+  // Close this screen when a bottom button is used
+  useEffect(() => {
+    const close = () => setMenu(false);
+    window.addEventListener('duovibe-tab', close);
+    return () => window.removeEventListener('duovibe-tab', close);
+  }, []);
   const [friend, setFriend] = useState<Friend | null>(null);
   const [bond, setBond] = useState(getBond());
   const { updateProfile, signOut, supabaseReady } = useAuth();
