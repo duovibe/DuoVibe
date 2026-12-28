@@ -71,6 +71,17 @@ export function Settings({ onNotify }: { onNotify: (m: string, t?: 'success') =>
         </div>
       </details>
       <details>
+        <summary className="py-2">🔐 App lock</summary>
+        <div className="flex gap-2">
+          <button type="button" className={chip(false)} onClick={() => {
+            const pin = window.prompt('Choose a 4-digit PIN')?.trim() || '';
+            if (/^\d{4}$/.test(pin)) { localStorage.setItem('app_pin', pin); onNotify('App lock is on', 'success'); }
+            else if (pin) onNotify('Use exactly 4 numbers');
+          }}>Set PIN</button>
+          <button type="button" className={chip(false)} onClick={() => { localStorage.removeItem('app_pin'); onNotify('App lock is off', 'success'); }}>Turn off</button>
+        </div>
+      </details>
+      <details>
         <summary className="py-2">🔒 Privacy</summary>
         <p className="text-xs opacity-70">Your bond choice stays on this phone. Your code is hidden until you tap it.</p>
       </details>

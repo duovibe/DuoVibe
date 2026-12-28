@@ -24,6 +24,10 @@ const cached = (id?: string): { code: string; list: Friend[] } | null => {
 };
 const chosen = (list: Friend[]) => list.find((f) => f.user_id === localStorage.getItem('duovibe_friend')) || list[0] || null;
 
+// Our own drawn stickers
+const STICKERS = [['Hi!', '#ff6f91'], ['LOL', '#f59e0b'], ['Miss you', '#8b5cf6'], ['Sorry', '#3b82f6'], ['Yay!', '#10b981'], ['Good night', '#312e81']].map(([word, colour]) =>
+  `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="180" height="140" viewBox="0 0 180 140"><path d="M20 10h140q14 0 14 14v70q0 14-14 14H80l-34 28 6-28H20Q6 108 6 94V24Q6 10 20 10z" fill="${colour}" stroke="#fff" stroke-width="6"/><text x="90" y="70" font-family="sans-serif" font-size="30" font-weight="bold" fill="#fff" text-anchor="middle">${word}</text></svg>`)}`);
+
 export function Friends({ friend, onSelect, onNotify, manage }: Props) {
   const [showCode, setShowCode] = useState(false);
   // Step-by-step help while nobody is connected
@@ -47,6 +51,7 @@ export function Friends({ friend, onSelect, onNotify, manage }: Props) {
   const [query, setQuery] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
   const [theme, setTheme] = useState(() => localStorage.getItem('duovibe_chat_theme') || '');
+  const [stickers, setStickers] = useState(false);
   const online = Boolean(supabase && user && !user.isDemo);
 
   // Show the saved person before the screen is drawn
@@ -349,9 +354,15 @@ export function Friends({ friend, onSelect, onNotify, manage }: Props) {
                   })}
                 </div>
               </div>
+              {stickers && (
+                <div className="grid grid-cols-3 gap-2 pb-2">
+                  {STICKERS.map((s) => <button key={s} type="button" onClick={() => { setStickers(false); post('Sticker', undefined, s); }}><img src={s} alt="Sticker" /></button>)}
+                </div>
+              )}
               {sending && <p className="pb-1 text-xs opacity-70">Sending photo...</p>}
               {replyTo && <button type="button" className="truncate pb-1 text-left text-xs opacity-70" onClick={() => setReplyTo(null)}>Replying to: {replyTo} ✕</button>}
               <div className="flex items-center gap-2">
+                <button type="button" className="text-xs font-bold" onClick={() => setStickers(!stickers)}>Stickers</button>
                 <label className="text-2xl">📷<input type="file" accept="image/*" hidden onChange={(e) => { sendPhoto(e.target.files?.[0]); e.target.value = ''; }} /></label>
                 <input className="velvet-input min-w-0 flex-1 rounded-full px-4 py-2 text-sm" placeholder="Message..." value={text} onChange={(e) => { setText(e.target.value); typingCh.current?.send({ type: 'broadcast', event: 'typing', payload: {} }); }} />
                 {text.trim() ? <button type="button" className={btn} onClick={send}>Send</button> : (
