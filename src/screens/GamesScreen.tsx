@@ -1,3 +1,4 @@
+import { MORE } from '../components/MoreGames';
 import { BOARD } from '../components/BoardGames';
 import { GameArt } from '../components/GameArt';
 import { TOOLS } from '../components/Tools';
@@ -11,7 +12,7 @@ import type { GameType } from '../types';
 
 interface GamesScreenProps { onSelectGame: (game: GameType) => void }
 
-const PLAY: Record<string, ComponentType> = { ...MINI, ...ARCADE, ...TOOLS, ...BOARD, '🎡 Spin the Wheel': SpinWheel };
+const PLAY: Record<string, ComponentType> = { ...MINI, ...ARCADE, ...TOOLS, ...BOARD, ...MORE, '🎡 Spin the Wheel': SpinWheel };
 
 export function GamesScreen(_props: GamesScreenProps) {
   const [tab, setTab] = useState<'arcade' | 'party'>('arcade');
