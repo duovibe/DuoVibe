@@ -68,11 +68,14 @@ export function StreakCard({ room, streak }: { room: GameRoom | null; streak: nu
 
 export const photoUrl = (id: string) => supabase?.storage.from('avatars').getPublicUrl(id).data.publicUrl;
 
+// People without a photo are remembered, so their letter shows at once
+const noPhoto = new Set<string>();
+
 export function Photo({ id, v = 0, fallback = '🙂', size = 'h-10 w-10' }: { id: string; v?: number; fallback?: string; size?: string }) {
-  const [bad, setBad] = useState(false);
-  useEffect(() => setBad(false), [id, v]);
+  const [bad, setBad] = useState(() => noPhoto.has(`${id}-${v}`));
+  useEffect(() => setBad(noPhoto.has(`${id}-${v}`)), [id, v]);
   if (bad || !supabase) return <span className={`${size} flex shrink-0 items-center justify-center rounded-full bg-white/10 text-3xl`}>{fallback}</span>;
-  return <img src={`${photoUrl(id)}?v=${v}`} onError={() => setBad(true)} alt="" className={`${size} shrink-0 rounded-full object-cover`} />;
+  return <img src={`${photoUrl(id)}?v=${v}`} onError={() => { noPhoto.add(`${id}-${v}`); setBad(true); }} alt="" className={`${size} shrink-0 rounded-full object-cover`} />;
 }
 
 export function ProfilePhoto({ id, fallback, onNotify }: { fallback?: string; id: string; onNotify: (m: string, t?: 'success' | 'error') => void }) {

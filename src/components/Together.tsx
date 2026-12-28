@@ -1,8 +1,22 @@
+import { GameArt } from './GameArt';
 import { useCallback, useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useAuth } from '../context/AuthContext';
 import { supabase } from '../lib/supabase';
 import { Friends, type Friend } from './Friends';
+
+const LISTS: Record<string, [string, string]> = {
+  bucket: ['Bucket List', 'Something we should do together'],
+  capsule: ['Time Capsule', 'A letter they can open later'],
+  journal: ['Memory Journal', 'A moment to remember'],
+  movies: ['Movie List', 'A film to watch together'],
+  places: ['Places To Visit', 'Where should we go?'],
+  gratitude: ['Thank You Jar', 'Something you are thankful for'],
+  promises: ['Our Promises', 'A promise to each other'],
+  jokes: ['Inside Jokes', 'Only we understand this'],
+  recipes: ['Cook Together', 'A dish to try'],
+  goals: ['Shared Goals', 'A goal for both of us'],
+};
 
 interface Item { id: string; owner: string; kind: string; body: string; unlock: string | null; done: boolean }
 const TOPICS = 'Tell about the best part of your day.|What should we learn together?|Share an old photo and its story.|Plan a trip with a small budget.|What did you believe as a child?|Teach each other one new word.|What song should the other hear today?|What is one goal for this month?|Cook the same dish and compare.|What made you proud recently?'.split('|');
@@ -10,7 +24,7 @@ const today = () => new Date().toLocaleDateString('en-CA');
 
 export function Together() {
   const { user } = useAuth();
-  const [kind, setKind] = useState<'bucket' | 'capsule' | null>(null);
+  const [kind, setKind] = useState<string | null>(null);
   const [friend, setFriend] = useState<Friend | null>(null);
   const [items, setItems] = useState<Item[]>([]);
   const [text, setText] = useState('');
@@ -49,17 +63,21 @@ export function Together() {
         <p key={topic} className="pop font-bold">{TOPICS[topic]}</p>
         <button type="button" className="text-xs underline" onClick={() => setTopic((topic + 1) % TOPICS.length)}>Another topic</button>
       </div>
-      <div className="grid grid-cols-2 gap-3">
-        <button type="button" className="glass-card rounded-3xl py-4 text-sm font-bold" onClick={() => setKind('bucket')}>🌍 Our Bucket List</button>
-        <button type="button" className="glass-card rounded-3xl py-4 text-sm font-bold" onClick={() => setKind('capsule')}>💌 Time Capsule</button>
+      <div className="grid grid-cols-3 gap-3">
+        {Object.entries(LISTS).map(([id, [name]]) => (
+          <button key={id} type="button" className="glass-card rounded-3xl px-1 py-3 text-[11px] font-bold" onClick={() => { setItems([]); setKind(id); }}>
+            <GameArt name={name} />
+            <span className="mt-2 block">{name}</span>
+          </button>
+        ))}
       </div>
       {kind && createPortal(
         <div className="drawer fixed inset-0 z-40 space-y-4 overflow-y-auto bg-[#07060d] p-5 safe-pt safe-pb">
-          <button type="button" className="text-lg font-bold" onClick={() => { setKind(null); setStatus(''); }}>‹ {kind === 'bucket' ? 'Our Bucket List' : 'Time Capsule'}</button>
+          <button type="button" className="text-lg font-bold" onClick={() => { setKind(null); setStatus(''); }}>‹ {LISTS[kind][0]}</button>
           <Friends friend={friend} onSelect={setFriend} onNotify={setStatus} />
           {friend && (
             <div className="glass-card space-y-2 rounded-3xl p-4">
-              <textarea className="velvet-input w-full rounded-xl px-3 py-2 text-sm" placeholder={kind === 'bucket' ? 'Something we should do together' : 'A letter they can open later'} value={text} onChange={(e) => setText(e.target.value)} />
+              <textarea className="velvet-input w-full rounded-xl px-3 py-2 text-sm" placeholder={LISTS[kind][1]} value={text} onChange={(e) => setText(e.target.value)} />
               {kind === 'capsule' && <input type="date" min={today()} className="velvet-input w-full rounded-xl px-3 py-2 text-sm" value={date} onChange={(e) => setDate(e.target.value)} />}
               <button type="button" className="w-full rounded-xl rg-gradient py-2 text-sm font-bold text-[#1A0E16]" onClick={add}>Save</button>
             </div>
@@ -67,7 +85,7 @@ export function Together() {
           {status && <p className="text-xs opacity-70">{status}</p>}
           {items.map((i) => (
             <div key={i.id} className="glass-card rounded-3xl p-4">
-              {i.kind === 'bucket' ? (
+              {i.kind !== 'capsule' ? (
                 <button type="button" className={`w-full text-left ${i.done ? 'line-through opacity-50' : ''}`} onClick={() => toggle(i)}>{i.done ? '✅' : '⬜'} {i.body}</button>
               ) : (
                 <><p className="text-xs opacity-60">{i.unlock && i.unlock > today() ? `🔒 Opens ${i.unlock}` : '💌 Opened'} · {i.owner === user?.id ? 'from you' : `from ${friend?.name}`}</p><p>{i.body}</p></>
