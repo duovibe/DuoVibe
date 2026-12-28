@@ -45,6 +45,8 @@ export function Friends({ friend, onSelect, onNotify, manage }: Props) {
   const [replyTo, setReplyTo] = useState<string | null>(null);
   const [recent, setRecent] = useState<Msg[]>([]);
   const [query, setQuery] = useState<string | null>(null);
+  const [sending, setSending] = useState(false);
+  const [theme, setTheme] = useState(() => localStorage.getItem('duovibe_chat_theme') || '');
   const online = Boolean(supabase && user && !user.isDemo);
 
   // Show the saved person before the screen is drawn
@@ -105,19 +107,39 @@ export function Friends({ friend, onSelect, onNotify, manage }: Props) {
   }, [open, friend?.user_id]);
 
   const sendPhoto = (file?: File) => {
-    if (!file) return;
+    if (!file || !friend) return;
+    const to = friend.user_id;
     const img = new Image();
-    img.onload = () => {
-      // shrink the photo so it sends quickly
-      const scale = Math.min(1, 900 / Math.max(img.width, img.height));
-      const c = document.createElement('canvas');
-      c.width = img.width * scale;
-      c.height = img.height * scale;
-      c.getContext('2d')!.drawImage(img, 0, 0, c.width, c.height);
-      URL.revokeObjectURL(img.src);
-      post('📷 Photo', undefined, c.toDataURL('image/jpeg', 0.6));
+    const url = URL.createObjectURL(file);
+    img.onerror = () => window.alert('This photo type cannot be opened. Try a screenshot of it.');
+    img.onload = async () => {
+      setSending(true);
+      // make it smaller until it is light enough for mobile data
+      let max = 1000;
+      let data = '';
+      do {
+        const scale = Math.min(1, max / Math.max(img.width, img.height));
+        const c = document.createElement('canvas');
+        c.width = img.width * scale;
+        c.height = img.height * scale;
+        c.getContext('2d')!.drawImage(img, 0, 0, c.width, c.height);
+        data = c.toDataURL('image/jpeg', 0.6);
+        max *= 0.8;
+      } while (data.length > 200000 && max > 300);
+      URL.revokeObjectURL(url);
+      // try up to 3 times when the network is weak
+      let problem = '';
+      for (let i = 0; i < 3; i++) {
+        const { error } = await supabase!.from('messages').insert({ sender: user!.id, receiver: to, body: '📷 Photo', image: data });
+        problem = error?.message || '';
+        if (!error) break;
+        await new Promise((r) => setTimeout(r, 1500));
+      }
+      setSending(false);
+      if (problem) window.alert('Photo not sent: ' + problem);
+      else loadMsgs();
     };
-    img.src = URL.createObjectURL(file);
+    img.src = url;
   };
 
   const removeFriend = async () => {
@@ -282,11 +304,17 @@ export function Friends({ friend, onSelect, onNotify, manage }: Props) {
                 <button type="button" className="text-xs font-bold" onClick={() => setQuery(query === null ? '' : null)}>{query === null ? 'Search' : 'Close search'}</button>
                 {manage && <button type="button" className="text-xs underline opacity-60" onClick={removeFriend}>Remove</button>}
               </div>
+              <div className="flex gap-2 pt-2">
+                {['', '#3b1f4d', '#12324a', '#17382c', '#4a2318'].map((c) => (
+                  <button key={c} type="button" aria-label="Chat theme" className={`h-5 w-5 rounded-full border ${theme === c ? 'border-white' : 'border-white/20'}`} style={{ background: c || '#100b16' }}
+                    onClick={() => { localStorage.setItem('duovibe_chat_theme', c); setTheme(c); }} />
+                ))}
+              </div>
               {query !== null && <input autoFocus className="velvet-input mt-2 rounded-full px-4 py-2 text-sm" placeholder="Search this chat" value={query} onChange={(e) => setQuery(e.target.value)} />}
               {msgs.filter((m) => m.pinned).slice(-3).map((m) => (
                 <button key={m.id} type="button" className="mt-1 truncate rounded-xl bg-white/10 px-3 py-1 text-left text-xs" onClick={() => pin(m.id)}>📌 {m.body} · tap to unpin</button>
               ))}
-              <div className="flex flex-1 flex-col-reverse overflow-y-auto py-2">
+              <div className="flex flex-1 flex-col-reverse overflow-y-auto rounded-2xl px-2 py-2" style={{ background: theme || undefined }}>
                 <div className="space-y-2">
                   {msgs.filter((m) => !query || m.body.toLowerCase().includes(query.toLowerCase())).map((m, i, shown) => {
                     const mine = m.sender === user!.id;
@@ -321,6 +349,7 @@ export function Friends({ friend, onSelect, onNotify, manage }: Props) {
                   })}
                 </div>
               </div>
+              {sending && <p className="pb-1 text-xs opacity-70">Sending photo...</p>}
               {replyTo && <button type="button" className="truncate pb-1 text-left text-xs opacity-70" onClick={() => setReplyTo(null)}>Replying to: {replyTo} ✕</button>}
               <div className="flex items-center gap-2">
                 <label className="text-2xl">📷<input type="file" accept="image/*" hidden onChange={(e) => { sendPhoto(e.target.files?.[0]); e.target.value = ''; }} /></label>
