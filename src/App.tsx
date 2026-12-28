@@ -72,6 +72,9 @@ function DuoVibeShell() {
     });
   };
   useLayoutEffect(() => place(0));
+  useEffect(() => {
+    window.dispatchEvent(new Event('duovibe-tab'));
+  }, [tab]);
 
   const onTouchStart = (e: React.TouchEvent) => {
     const el = e.target as HTMLElement;
