@@ -1,3 +1,5 @@
+import { GameArt } from '../components/GameArt';
+import { TOOLS } from '../components/Tools';
 import { useState, type ComponentType } from 'react';
 import { createPortal } from 'react-dom';
 import { ARCADE } from '../components/ArcadeGames';
@@ -8,7 +10,7 @@ import type { GameType } from '../types';
 
 interface GamesScreenProps { onSelectGame: (game: GameType) => void }
 
-const PLAY: Record<string, ComponentType> = { ...MINI, ...ARCADE, '🎡 Spin the Wheel': SpinWheel };
+const PLAY: Record<string, ComponentType> = { ...MINI, ...ARCADE, ...TOOLS, '🎡 Spin the Wheel': SpinWheel };
 
 export function GamesScreen(_props: GamesScreenProps) {
   const [tab, setTab] = useState<'arcade' | 'party'>('arcade');
@@ -29,10 +31,10 @@ export function GamesScreen(_props: GamesScreenProps) {
         </div>
         <div className="grid grid-cols-2 gap-3">
           {names.map((n) => {
-            const [icon, ...words] = n.split(' ');
+            const [, ...words] = n.split(' ');
             return (
               <button key={n} type="button" className="glass-card rounded-3xl px-2 py-5 text-center" onClick={() => setGame(n)}>
-                <span className="block text-4xl">{icon}</span>
+                <GameArt name={words.join(' ')} />
                 <span className="mt-2 block text-xs font-bold">{words.join(' ')}</span>
               </button>
             );
@@ -42,7 +44,7 @@ export function GamesScreen(_props: GamesScreenProps) {
       {game && createPortal(
         <div className="drawer fixed inset-0 z-50 overflow-y-auto bg-[#07060d] p-5 text-center safe-pt safe-pb">
           <button type="button" className="mb-4 block text-lg font-bold" onClick={() => setGame(null)}>‹ Games</button>
-          <h2 className="mb-4 font-display text-2xl font-extrabold">{game}</h2>
+          <h2 className="mb-4 font-display text-2xl font-extrabold">{game.slice(game.indexOf(' ') + 1)}</h2>
           {Game ? <Game /> : <PartyGames key={game} only={game} />}
         </div>,
         document.body,
