@@ -1,3 +1,4 @@
+import { MoodCheck } from '../components/Mood';
 import { Together } from '../components/Together';
 import { SpecialDays } from '../components/Memories';
 import { DailyQuestion } from '../components/DailyQuestion';
@@ -142,6 +143,7 @@ export function HomeScreen({
         </div>
 
         <SpecialDays />
+        <MoodCheck />
         <Together />
       </div>
     </div>
