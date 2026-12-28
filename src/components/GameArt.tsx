@@ -1,30 +1,83 @@
-// Original DuoVibe artwork: one drawing for each kind of game
-const ART: [RegExp, string][] = [
-  [/tic/i, 'M24 10v44M40 10v44M10 24h44M10 40h44'],
-  [/memory|lucky|odd one/i, 'M12 18h24v34H12zM26 12h26v34H40'],
-  [/tap|balance/i, 'M32 10v10M16 18l8 8M48 18l-8 8M26 54V32a6 6 0 0112 0v10l10 4v8'],
-  [/reaction|rapid|speed|blitz/i, 'M36 6L16 36h14l-4 22 22-32H34z'],
-  [/math|count|rank/i, 'M12 52V34h10v18M27 52V18h10v34M42 52V26h10v26'],
-  [/word|alphabet|rhyme|backwards|finish/i, 'M10 50L22 14l12 36M15 38h14M40 30h14M47 30v22'],
-  [/rock|silent|act|mimic/i, 'M20 34V18a4 4 0 018 0v12-18a4 4 0 018 0v18-15a4 4 0 018 0v23c0 24-28 22-32 6l-6-12c4-4 8-2 12 4'],
-  [/wheel|dice|dare/i, 'M32 8a24 24 0 100 48 24 24 0 000-48zM32 8v48M8 32h48M15 15l34 34M49 15L15 49'],
-  [/hum|emoji|movie|rhythm/i, 'M24 46V14l26-6v32M24 46a7 6 0 11-7-6 7 6 0 017 6zM50 40a7 6 0 11-7-6 7 6 0 017 6z'],
-  [/draw|invent|chef/i, 'M10 54l4-14 30-30 10 10-30 30zM38 16l10 10'],
-  [/story|news|memory lane|who said/i, 'M32 16C24 9 14 10 8 13v38c8-3 17-2 24 4 7-6 16-7 24-4V13c-6-3-16-4-24 3zv39'],
-  [/truth|riddle|would|guess|interview|hot/i, 'M22 22c0-16 24-14 22 0-1 9-12 8-12 20M32 52v2'],
-];
-const STAR = 'M32 8l7 16 17 2-13 12 4 17-15-9-15 9 4-17L8 26l17-2z';
+// One separate drawing for every game and list, written as name:shape
+const ART = `Tic Tac Toe:M24 10v44M40 10v44M10 24h44M10 40h44
+Memory Match:M10 16h20v30H10zM34 20h20v30H34zM20 27v8M44 31v8
+Tap Battle:M26 56V30a5 5 0 0110 0v12l12 4v10M20 24a12 12 0 0122 0
+Reaction Time:M34 8L18 36h12l-4 20 20-30H34z
+Math Duel:M12 18h16M20 10v16M36 18h16M14 38l14 14M28 38L14 52M36 42h16M36 50h16
+Word Scramble:M8 40l10-24 10 24M12 32h12M36 24h20v16H36M50 34l6 6-6 6
+Rock Paper Scissors:M16 48a6 6 0 1012 0 6 6 0 10-12 0M36 48a6 6 0 1012 0 6 6 0 10-12 0M25 43L46 10M39 43L18 10
+Spin the Wheel:M32 8a24 24 0 100 48 24 24 0 000-48zM32 8v48M8 32h48M15 15l34 34M49 15L15 49
+Coin Toss:M32 14a18 18 0 100 36 18 18 0 000-36zM32 22v20M8 20q4-10 14-12
+Dice Roll:M14 14h36v36H14zM24 24h1M40 24h1M32 32h1M24 40h1M40 40h1
+Yes Or No:M8 32l8 8 14-16M38 24l18 18M56 24L38 42
+Who Goes First:M14 56V8h34l-8 11 8 11H14
+What To Eat:M8 34h48a24 18 0 01-48 0zM22 26q-4-8 2-14M34 26q-4-8 2-14
+Speed Timer:M32 16a20 20 0 100 40 20 20 0 000-40zM32 26v10l8 6M26 8h12
+Connect Four:M8 12h48v40H8zM18 22h1M32 22h1M46 22h1M18 32h1M32 32h1M46 32h1M18 42h1M32 42h1M46 42h1
+Snakes and Ladders:M12 56L28 8M24 56L40 8M17 42h11M21 30h11M25 18h11M50 14q-12 8 0 16t0 24
+Never Have I Ever:M32 56c-14 0-18-14-18-24a5 5 0 0110 0V14a4 4 0 018 0v14-18a4 4 0 018 0v18-12a4 4 0 018 0v26c0 8-4 14-14 14
+Rapid Fire:M32 8c4 14 18 16 16 32a16 16 0 01-32 0c0-10 8-12 8-20 6 4 4 10 8 12 4-8 0-16 0-24
+Emoji Movie Guess:M10 26h44v28H10zM10 26l4-14 42 8M22 14l8 12M36 16l8 12
+Story Builder:M32 16C24 10 14 10 8 13v38c8-3 17-2 24 4 7-6 16-7 24-4V13c-6-3-16-3-24 3zv39
+Two Truths One Lie:M8 22l6 6 10-12M8 44l6 6 10-12M36 24l18 24M54 24L36 48
+Finish My Sentence:M10 22h44M10 34h30M10 46h8M28 46h1M38 46h1M48 46h1
+Hot Seat:M18 8v48M18 34h28v22M18 8h6M46 34v-6
+Act It Out:M10 14h28v18a14 14 0 01-28 0zM18 24h1M30 24h1M18 34q6 6 12 0M42 24h12v18a12 12 0 01-16 11
+Category Blitz:M10 10h18v18H10zM46 9a9 9 0 100 18 9 9 0 000-18zM19 36l11 18H8zM36 36h18v18H36z
+Dare Dice:M32 6l24 14v24L32 58 8 44V20zM8 20l24 14 24-14M32 34v24
+Would I Know:M22 22c0-16 24-14 22 0-1 9-12 8-12 20M32 52v2
+Name 5:M16 10v30M24 10v30M32 10v30M40 10v30M8 36l42-22M12 52h36
+Draw It:M10 54l4-14 30-30 10 10-30 30zM38 16l10 10
+Hum It:M24 46V14l26-6v32M24 46a7 6 0 11-7-6 7 6 0 017 6zM50 40a7 6 0 11-7-6 7 6 0 017 6z
+Mimic:M26 8a8 8 0 018 8v14a8 8 0 01-16 0V16a8 8 0 018-8zM12 30a14 14 0 0028 0M26 44v12M46 20q6 10 0 20
+Debate:M6 10h34v24H20l-8 8v-8H6zM46 24h12v24h-6v8l-8-8H28v-6
+Alphabet:M8 46l12-30 12 30M13 36h14M38 16h10a7 7 0 010 15H38zM38 31h12a7 7 0 010 15H38z
+Memory Lane:M8 16h48v36H8zM8 44l16-16 12 12 8-8 12 12M44 24h1
+Rank It:M8 56V36h16v20M24 56V20h16v36M40 56V42h16v14M4 56h56M32 6v6
+Future:M32 8a20 20 0 100 40 20 20 0 000-40zM20 56h24l-4-9H24zM24 22q4-7 10-7
+Compliments:M32 8l7 16 17 2-13 12 4 17-15-9-15 9 4-17L8 26l17-2z
+Silent Signs:M32 8a24 24 0 100 48 24 24 0 000-48zM22 26h1M42 26h1M20 42h24M26 37v10M34 37v10
+Rhyme Time:M8 24q8-12 16 0t16 0 16 0M8 42q8-12 16 0t16 0 16 0
+One Word:M8 14h48v30H30L18 56V44H8zM24 29h16
+Superpower:M32 8l22 8v18c0 12-10 18-22 22-12-4-22-10-22-22V16zM34 18L24 34h8l-2 12 12-18h-8z
+Desert Island:M6 52q26-14 52 0M32 46V20M32 20q-14-8-20 4M32 20q14-8 20 4M32 20q-4-14-14-12M32 20q4-14 14-12
+Shop Owner:M10 28v28h44V28M6 28l6-18h40l6 18zM26 56V40h12v16
+News Flash:M8 12h38v40H8zM46 24h10v22a6 6 0 01-10 6M16 22h22M16 32h22M16 42h12
+Backwards:M22 14L8 28l14 14M8 28h30a14 14 0 010 28H26
+Counting:M22 8l-6 48M42 8l-6 48M10 22h44M8 42h44
+Odd One Out:M16 10a8 8 0 100 16 8 8 0 000-16zM48 10a8 8 0 100 16 8 8 0 000-16zM16 38a8 8 0 100 16 8 8 0 000-16zM40 38h16v16H40z
+Who Said It:M10 20h16v16c0 10-6 14-14 16 6-6 6-10 6-16h-8zM38 20h16v16c0 10-6 14-14 16 6-6 6-10 6-16h-8z
+Plan A Day:M10 14h44v42H10zM10 26h44M20 8v12M44 8v12M22 40l7 7 14-12
+Riddle Me:M10 30h24a10 10 0 10-10-10M34 30v8h-8v8h8v10H10V30M40 46h14M47 39v14
+Balance:M32 10v44M20 54h24M10 18h44M10 18L4 34h14zM54 18l-8 16h14z
+Movie Scene:M6 22h36v28H6zM42 32l16-10v28l-16-10M16 14a7 7 0 100 .1M32 12a9 9 0 100 .1
+Chef Battle:M18 40c-14-4-8-24 6-18 2-14 20-14 22 0 14-6 20 14 4 18v14H18zM18 46h32
+Teach Me:M4 24l28-14 28 14-28 14zM16 30v16q16 12 32 0V30M56 26v18
+Interview:M42 8a14 14 0 100 28 14 14 0 000-28zM32 32L8 56M14 50l6 6M36 16l12 12
+Lucky Pick:M32 30C22 6 4 24 28 32 4 40 22 58 32 34c10 24 28 6 4-2 24-8 6-26-4-2zM34 36q2 14 12 20
+Gratitude:M32 54S8 40 8 22c0-12 18-16 24-2 6-14 24-10 24 2 0 18-24 32-24 32z
+Bucket List:M14 22h36l-5 34H19zM14 22q18-24 36 0M24 38l6 6 10-12
+Time Capsule:M18 16a14 10 0 0128 0v32a14 10 0 01-28 0zM18 28h28M18 40h28
+Memory Journal:M14 8h38v48H14zM22 8v48M30 20h14M8 18h12M8 32h12M8 46h12
+Movie List:M12 10h40v44H12zM22 10v44M42 10v44M12 24h10M12 40h10M42 24h10M42 40h10
+Places To Visit:M32 58S12 36 12 24a20 20 0 0140 0c0 12-20 34-20 34zM32 17a7 7 0 100 14 7 7 0 000-14z
+Thank You Jar:M20 8h24v8H20zM22 16q-10 6-8 16v22h36V32q2-10-8-16M32 44l-8-8q4-8 8 0 4-8 8 0z
+Our Promises:M20 22a12 12 0 100 24 12 12 0 000-24zM44 22a12 12 0 100 24 12 12 0 000-24z
+Inside Jokes:M32 8a24 24 0 100 48 24 24 0 000-48zM18 34h28q-4 16-14 16T18 34zM20 24l6-4 4 6M44 24l-6-4-4 6
+Cook Together:M8 30h40v14a10 10 0 01-10 10H18A10 10 0 018 44zM48 34h12M18 22q-4-6 2-12M32 22q-4-6 2-12
+To Do List:M10 16l5 5 9-10M10 34l5 5 9-10M10 52l5 5 9-10M32 18h22M32 36h22M32 54h22
+Shared Goals:M32 8a24 24 0 100 48 24 24 0 000-48zM32 20a12 12 0 100 24 12 12 0 000-24zM32 32h1M32 32L54 10`;
+
+const SHAPES = Object.fromEntries(ART.split('\n').map((row) => row.split(':')));
 const HUES = [345, 18, 265, 195, 158, 35, 225, 300];
 
 export function GameArt({ name }: { name: string }) {
   const hash = [...name].reduce((n, c) => n + c.charCodeAt(0), 0);
   const hue = HUES[hash % HUES.length];
-  const path = ART.find(([match]) => match.test(name))?.[1] || STAR;
   return (
-    <span className="mx-auto block h-16 w-16 rounded-[22px]" style={{ background: `linear-gradient(140deg, hsl(${hue} 65% 62%), hsl(${hue + 40} 55% 32%))` }}>
+    <span className="mx-auto block h-16 w-16 rounded-[22px]" style={{ background: `linear-gradient(140deg, hsl(${hue} 65% 60%), hsl(${hue + 40} 55% 30%))` }}>
       <svg viewBox="0 0 64 64" className="h-full w-full p-1.5" fill="none" stroke="#fff" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round">
-        <circle cx={10 + (hash % 44)} cy="6" r="14" fill="#fff" opacity="0.14" stroke="none" />
-        <path d={path} />
+        <path d={SHAPES[name]} />
       </svg>
     </span>
   );
