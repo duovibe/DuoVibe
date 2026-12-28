@@ -30,16 +30,8 @@ export function Settings({ onNotify }: { onNotify: (m: string, t?: 'success') =>
       <details open>
         <summary className="py-2">🌗 Appearance</summary>
         <div className="flex gap-2">
-          {[['dusk', 'Midnight'], ['plum', 'Plum'], ['forest', 'Forest'], ['light', 'Light']].map(([id, name]) => (
+          {[['dusk', 'Classic'], ['mocha', 'Mocha'], ['navy', 'Navy'], ['light', 'Light']].map(([id, name]) => (
             <button key={id} type="button" className={chip(get('mode', 'dusk') === id)} onClick={() => set('mode', id)}>{name}</button>
-          ))}
-        </div>
-      </details>
-      <details>
-        <summary className="py-2">🎨 Theme colour</summary>
-        <div className="flex gap-2">
-          {[['neon', 'Neon pink'], ['ocean', 'Ocean'], ['gold', 'Sunset']].map(([id, name]) => (
-            <button key={id} type="button" className={chip(get('accent', 'neon') === id)} onClick={() => set('accent', id)}>{name}</button>
           ))}
         </div>
       </details>

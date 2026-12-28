@@ -190,17 +190,18 @@ export function Friends({ friend, onSelect, onNotify, manage }: Props) {
   };
 
   const picker = (
-    <select
-      className="velvet-input min-w-0 flex-1 rounded-xl px-3 py-2 text-sm"
-      value={friend?.user_id || ''}
-      onChange={(e) => {
-        localStorage.setItem('duovibe_friend', e.target.value);
-        onSelect(friends.find((f) => f.user_id === e.target.value) || null);
-      }}
-    >
-      {friends.length === 0 && <option value="">No one connected yet</option>}
-      {friends.map((f) => <option key={f.user_id} value={f.user_id}>{f.name}</option>)}
-    </select>
+    <div className="no-scrollbar flex min-w-0 flex-1 gap-3 overflow-x-auto py-1">
+      {friends.map((f) => {
+        const active = f.user_id === friend?.user_id;
+        return (
+          <button key={f.user_id} type="button" className="flex w-14 shrink-0 flex-col items-center gap-1"
+            onClick={() => { localStorage.setItem('duovibe_friend', f.user_id); onSelect(f); }}>
+            <span className={`rounded-full p-0.5 ${active ? 'rg-gradient' : 'opacity-50'}`}><Photo id={f.user_id} fallback={f.name.slice(0, 1).toUpperCase()} size="h-11 w-11" /></span>
+            <span className={`w-full truncate text-[10px] ${active ? 'font-bold' : 'opacity-60'}`}>{f.name}</span>
+          </button>
+        );
+      })}
+    </div>
   );
   const btn = 'rounded-xl rg-gradient px-4 py-2 text-xs font-bold text-[#1A0E16]';
 

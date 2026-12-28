@@ -76,13 +76,16 @@ export function Photo({ id, v = 0, fallback = '🙂', size = 'h-10 w-10' }: { id
 }
 
 export function ProfilePhoto({ id, fallback, onNotify }: { fallback?: string; id: string; onNotify: (m: string, t?: 'success' | 'error') => void }) {
-  const [v, setV] = useState(Date.now());
+  // The number changes only when you upload, so the photo is not downloaded again
+  const [v, setV] = useState(() => Number(localStorage.getItem('photo_version')) || 0);
   const upload = async (file?: File) => {
     if (!file || !supabase) return;
     if (file.size > 3_000_000) return onNotify('Choose a photo under 3 MB', 'error');
     const { error } = await supabase.storage.from('avatars').upload(id, file, { upsert: true, contentType: file.type });
     if (error) return onNotify(error.message, 'error');
-    setV(Date.now());
+    const stamp = Date.now();
+    localStorage.setItem('photo_version', String(stamp));
+    setV(stamp);
     onNotify('Photo updated', 'success');
   };
   return (
