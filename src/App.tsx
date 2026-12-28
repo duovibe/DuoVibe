@@ -1,6 +1,6 @@
 import { AppLock } from './components/AppLock';
 import './components/Settings';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Capacitor } from '@capacitor/core';
 import { StatusBar, Style } from '@capacitor/status-bar';
@@ -57,13 +57,21 @@ function DuoVibeShell() {
 
   const lastBackPressRef = useRef<number>(0);
 
-  // Slide left or right to move between tabs
+  // All five pages sit side by side, so there is never a blank screen between them
   const touchRef = useRef<{ x: number; y: number } | null>(null);
-  const slideRef = useRef({ tab, dir: 1 });
+  const pagesRef = useRef<HTMLDivElement>(null);
   const order: TabId[] = ['home', 'games', 'questions', 'room', 'profile'];
-  if (slideRef.current.tab !== tab) {
-    slideRef.current = { tab, dir: order.indexOf(tab) > order.indexOf(slideRef.current.tab) ? 1 : -1 };
-  }
+  const place = (dx: number) => {
+    const current = order.indexOf(tab);
+    Array.from(pagesRef.current?.children || []).forEach((node, i) => {
+      const page = node as HTMLElement;
+      const offset = i - current;
+      page.style.transition = dx ? 'none' : 'translate .25s ease-out, visibility .25s';
+      page.style.translate = offset === 0 && !dx ? 'none' : `calc(${offset * 100}% + ${dx}px)`;
+      page.style.visibility = offset === 0 || (dx && Math.abs(offset) === 1) ? 'visible' : 'hidden';
+    });
+  };
+  useLayoutEffect(() => place(0));
 
   const onTouchStart = (e: React.TouchEvent) => {
     const el = e.target as HTMLElement;
@@ -75,18 +83,17 @@ function DuoVibeShell() {
     touchRef.current = skip ? null : { x: e.touches[0].clientX, y: e.touches[0].clientY };
   };
 
-  // The page follows your finger, then slides
+  // The pages follow your finger
   const onTouchMove = (e: React.TouchEvent<HTMLElement>) => {
     const start = touchRef.current;
     if (!start) return;
     const dx = e.touches[0].clientX - start.x;
     const dy = e.touches[0].clientY - start.y;
-    const sideways = Math.abs(dx) > 12 && Math.abs(dx) > Math.abs(dy) * 1.5;
-    e.currentTarget.style.translate = sideways ? `${dx * 0.8}px` : '';
+    if (Math.abs(dx) > 12 && Math.abs(dx) > Math.abs(dy) * 1.5) place(dx);
   };
 
   const onTouchEnd = (e: React.TouchEvent<HTMLElement>) => {
-    e.currentTarget.style.translate = '';
+    place(0);
     const start = touchRef.current;
     touchRef.current = null;
     if (!start) return;
@@ -244,18 +251,12 @@ function DuoVibeShell() {
       <AmbientBackground />
       <Toast toast={toast} />
 
-      <AnimatePresence mode="wait">
-        <motion.main
-          key={tab}
-          initial={{ x: slideRef.current.dir * window.innerWidth }}
-          animate={{ x: 0 }}
-          exit={{ opacity: 0, transition: { duration: 0.06 } }}
-          onTouchStart={onTouchStart}
-          onTouchMove={onTouchMove}
-          onTouchEnd={onTouchEnd}
-          transition={{ duration: 0.2, ease: 'easeOut' }}
-          className="h-full w-full"
-        >
+      <main className="relative h-full w-full overflow-hidden" ref={pagesRef}
+        onTouchStart={onTouchStart} onTouchMove={onTouchMove} onTouchEnd={onTouchEnd} onTouchCancel={() => { touchRef.current = null; place(0); }}>
+        {order.map((id) => (
+          <div key={id} className="absolute inset-0">
+            {((tab: TabId) => (
+              <>
           {tab === 'home' && (
             <HomeScreen
               user={user}
@@ -312,8 +313,11 @@ function DuoVibeShell() {
               onNotify={notify}
             />
           )}
-        </motion.main>
-      </AnimatePresence>
+              </>
+            ))(id)}
+          </div>
+        ))}
+      </main>
 
       {tab === 'room' && activeRoom?.playMode === 'online' && <Reactions roomId={activeRoom.id} />}
 
