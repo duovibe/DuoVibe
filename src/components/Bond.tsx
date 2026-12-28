@@ -1,4 +1,3 @@
-import { createPortal } from 'react-dom';
 const BONDS = [
   { id: 'female-bff', label: '👭 Girl bestie' },
   { id: 'male-bff', label: '👬 Boy bestie' },
@@ -19,7 +18,7 @@ export function BondPicker({ full, friendId, value, onPick }: { full?: boolean; 
       <div className="grid grid-cols-2 gap-2">
         {BONDS.map((b) => (
           <button key={b.id} type="button" className={`rounded-xl px-2 py-3 text-sm font-bold ${value === b.id ? 'rg-gradient text-[#1A0E16]' : 'glass-soft'}`}
-            onClick={() => { localStorage.setItem(`duovibe_bond_${friendId || 'me'}`, b.id); onPick(b.id); }}>
+            onClick={() => { localStorage.setItem(`duovibe_bond_${friendId || 'me'}`, b.id); onPick(b.id); window.dispatchEvent(new Event('duovibe-pick')); }}>
             {b.label}
           </button>
         ))}
@@ -28,6 +27,6 @@ export function BondPicker({ full, friendId, value, onPick }: { full?: boolean; 
   );
   // On the Ask tab the choice gets its own screen, so nothing overlaps
   return full
-    ? createPortal(<div className="fixed inset-0 z-50 flex flex-col justify-center bg-[#07060d] p-5">{box}</div>, document.body)
+    ? <div className="absolute inset-0 z-30 flex flex-col justify-center bg-[#07060d] p-5">{box}</div>
     : box;
 }

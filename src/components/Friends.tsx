@@ -60,6 +60,16 @@ export function Friends({ friend, onSelect, onNotify, manage }: Props) {
     if (saved) onSelect(chosen(saved.list));
   }, [user?.id]);
 
+  // Keep every page on the same chosen person
+  useEffect(() => {
+    const sync = () => {
+      const list = cached(user?.id)?.list;
+      if (list) { setFriends(list); setLoaded(true); onSelect(chosen(list)); }
+    };
+    window.addEventListener('duovibe-pick', sync);
+    return () => window.removeEventListener('duovibe-pick', sync);
+  }, [user?.id]);
+
   const loadFriends = useCallback(async () => {
     if (!supabase || !user || user.isDemo) return;
     const mine = await supabase.rpc('my_code', { p_name: user.name });
@@ -69,7 +79,11 @@ export function Friends({ friend, onSelect, onNotify, manage }: Props) {
     const list: Friend[] = data || [];
     setFriends(list);
     setLoaded(true);
-    localStorage.setItem(cacheKey(user.id), JSON.stringify({ code: mine.data || cached(user.id)?.code || '', list }));
+    const next = JSON.stringify({ code: mine.data || cached(user.id)?.code || '', list });
+    if (next !== localStorage.getItem(cacheKey(user.id))) {
+      localStorage.setItem(cacheKey(user.id), next);
+      window.dispatchEvent(new Event('duovibe-pick'));
+    }
     const saved = localStorage.getItem('duovibe_friend');
     onSelect(list.find((f) => f.user_id === saved) || list[0] || null);
   }, [user?.id]);
@@ -238,7 +252,7 @@ export function Friends({ friend, onSelect, onNotify, manage }: Props) {
         const active = f.user_id === friend?.user_id;
         return (
           <button key={f.user_id} type="button" className="flex w-14 shrink-0 flex-col items-center gap-1"
-            onClick={() => { localStorage.setItem('duovibe_friend', f.user_id); onSelect(f); }}>
+            onClick={() => { localStorage.setItem('duovibe_friend', f.user_id); onSelect(f); window.dispatchEvent(new Event('duovibe-pick')); }}>
             <span className={`rounded-full p-0.5 ${active ? 'rg-gradient' : 'opacity-50'}`}><Photo id={f.user_id} fallback={f.name.slice(0, 1).toUpperCase()} size="h-11 w-11" /></span>
             <span className={`w-full truncate text-[10px] ${active ? 'font-bold' : 'opacity-60'}`}>{f.name}</span>
           </button>
@@ -277,7 +291,7 @@ export function Friends({ friend, onSelect, onNotify, manage }: Props) {
                 const unread = theirs.filter((m) => m.sender === f.user_id && !m.seen_at).length;
                 return (
                   <button key={f.user_id} type="button" className="flex w-full items-center gap-3 py-2 text-left"
-                    onClick={() => { localStorage.setItem('duovibe_friend', f.user_id); onSelect(f); setView('chat'); }}>
+                    onClick={() => { localStorage.setItem('duovibe_friend', f.user_id); onSelect(f); window.dispatchEvent(new Event('duovibe-pick')); setView('chat'); }}>
                     <Photo id={f.user_id} />
                     <span className="min-w-0 flex-1">
                       <b className="block">{f.name}</b>
