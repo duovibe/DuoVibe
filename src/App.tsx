@@ -75,7 +75,18 @@ function DuoVibeShell() {
     touchRef.current = skip ? null : { x: e.touches[0].clientX, y: e.touches[0].clientY };
   };
 
-  const onTouchEnd = (e: React.TouchEvent) => {
+  // The page follows your finger, then slides
+  const onTouchMove = (e: React.TouchEvent<HTMLElement>) => {
+    const start = touchRef.current;
+    if (!start) return;
+    const dx = e.touches[0].clientX - start.x;
+    const dy = e.touches[0].clientY - start.y;
+    const sideways = Math.abs(dx) > 12 && Math.abs(dx) > Math.abs(dy) * 1.5;
+    e.currentTarget.style.translate = sideways ? `${dx * 0.8}px` : '';
+  };
+
+  const onTouchEnd = (e: React.TouchEvent<HTMLElement>) => {
+    e.currentTarget.style.translate = '';
     const start = touchRef.current;
     touchRef.current = null;
     if (!start) return;
@@ -236,12 +247,13 @@ function DuoVibeShell() {
       <AnimatePresence mode="wait">
         <motion.main
           key={tab}
-          initial={{ opacity: 0, x: slideRef.current.dir * 24 }}
-          animate={{ opacity: 1, x: 0 }}
-          exit={{ opacity: 0 }}
+          initial={{ x: slideRef.current.dir * window.innerWidth }}
+          animate={{ x: 0 }}
+          exit={{ opacity: 0, transition: { duration: 0.06 } }}
           onTouchStart={onTouchStart}
+          onTouchMove={onTouchMove}
           onTouchEnd={onTouchEnd}
-          transition={{ duration: 0.12 }}
+          transition={{ duration: 0.2, ease: 'easeOut' }}
           className="h-full w-full"
         >
           {tab === 'home' && (
