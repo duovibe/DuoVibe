@@ -1,3 +1,4 @@
+import { Create } from './Create';
 import { Recap } from './Recap';
 import { useCallback, useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -92,7 +93,7 @@ function Album({ friend }: { friend: Friend }) {
   return <div className="grid grid-cols-3 gap-1">{photos?.map((p) => <img key={p.id} src={p.image} alt="" className="aspect-square w-full rounded-lg object-cover" />)}</div>;
 }
 
-const TABS = ['Mood', 'Lists', 'Pet', 'Album', 'Recap'] as const;
+const TABS = ['Mood', 'Lists', 'Pet', 'Album', 'Recap', 'Create'] as const;
 
 export function Us() {
   const [open, setOpen] = useState(false);
@@ -104,10 +105,11 @@ export function Us() {
       {open && createPortal(
         <div className="drawer fixed inset-0 z-30 space-y-4 overflow-y-auto bg-[#07060d] p-5 safe-pt safe-pb">
           <button type="button" className="text-lg font-bold" onClick={() => setOpen(false)}>‹ Our Space</button>
-          <div className="grid grid-cols-5 gap-1">
+          <div className="grid grid-cols-3 gap-1">
             {TABS.map((t) => <button key={t} type="button" className={`rounded-xl py-2 text-xs font-bold ${tab === t ? 'rg-gradient text-[#1A0E16]' : 'glass-soft'}`} onClick={() => setTab(t)}>{t}</button>)}
           </div>
           {tab === 'Mood' && <MoodCheck />}
+          {tab === 'Create' && <Create />}
           {tab === 'Lists' && <Together />}
           {(tab === 'Pet' || tab === 'Album' || tab === 'Recap') && (
             <>
