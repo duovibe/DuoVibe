@@ -1,3 +1,4 @@
+import { Together } from '../components/Together';
 import { SpecialDays } from '../components/Memories';
 import { DailyQuestion } from '../components/DailyQuestion';
 import { motion } from 'framer-motion';
@@ -141,6 +142,7 @@ export function HomeScreen({
         </div>
 
         <SpecialDays />
+        <Together />
       </div>
     </div>
   );
