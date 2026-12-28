@@ -152,14 +152,17 @@ export function SwipeCard({
           {/* Question text */}
           <div className="my-auto py-4">
             <p className="font-display text-[26px] leading-[1.28] font-semibold tracking-tight text-[#FAF2EE]">
-              {question.text}
+              {question.text.split(' · ')[0]}
+            {question.text.includes(' · ') && (
+              <span className="mt-4 block w-max max-w-full rounded-full bg-white/10 px-4 py-1.5 text-sm font-semibold">✨ {question.text.split(' · ')[1]}</span>
+            )}
             </p>
           </div>
 
           {/* Bottom gesture hint */}
           <div className="flex items-center justify-between border-t border-[#F5CDB8]/12 pt-4 text-[11px] font-medium text-[#B9A8B8]">
             <span>← Swipe left for next</span>
-            <span className="text-[#F5CDB8]/95">Swipe right to save →</span>
+            <span className="text-[#F5CDB8]/95">Swipe right to save ♥</span>
           </div>
         </>
       )}

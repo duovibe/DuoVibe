@@ -252,7 +252,7 @@ export function Friends({ friend, onSelect, onNotify, manage }: Props) {
 
   return (
     <>
-      <div className="mb-3 flex gap-2">
+      <div className="mb-3 flex items-center gap-2">
         {!loaded ? (
           <div className="h-10 w-full" />
         ) : friends.length === 0 ? (
@@ -330,8 +330,15 @@ export function Friends({ friend, onSelect, onNotify, manage }: Props) {
                         <div className={mine ? 'text-right' : 'text-left'}>
                           <div onClick={() => setPicked(picked === m.id ? null : m.id)} className={`pop inline-block max-w-[80%] rounded-3xl px-4 py-2 text-left text-sm ${mine ? 'rg-gradient text-white' : 'bg-white/10'}`}>
                             {m.reply && <div className="mb-1 border-l-2 border-white/60 pl-2 text-xs opacity-70">{m.reply}</div>}
-                            {m.is_question && <div className="text-[10px] opacity-80">Question</div>}
-                            {m.body}
+                            {m.is_question ? (
+                              <div className="w-56 space-y-2 rounded-2xl bg-[#1b1622] p-4 text-center text-white">
+                                <p className="text-[10px] uppercase tracking-widest text-[#F5CDB8]">DuoVibe question</p>
+                                <p className="text-base font-bold">{m.body.split(' · ')[0]}</p>
+                                {m.body.includes(' · ') && <p className="rounded-full bg-white/10 px-2 py-1 text-[11px]">✨ {m.body.split(' · ')[1]}</p>}
+                                <span className="rg-gradient block rounded-full py-1.5 text-xs font-bold text-[#1A0E16]"
+                                  onClick={(e) => { e.stopPropagation(); setReplyTo(m.body.split(' · ')[0].slice(0, 120)); }}>Answer</span>
+                              </div>
+                            ) : m.body}
                             {m.image && <img src={m.image} alt="" className="mt-1 max-h-60 rounded-2xl" />}
                             {m.audio && <audio controls src={m.audio} className="mt-1 h-8 w-52" />}
                           </div>

@@ -1,6 +1,7 @@
-import { motion } from 'framer-motion';
-import { Home, Gamepad2, MessageCircleHeart, Users, UserRound } from 'lucide-react';
+import { Home, Gamepad2, Send, Users } from 'lucide-react';
 import { haptics } from '../lib/haptics';
+import { useAuth } from '../context/AuthContext';
+import { Photo } from './Extras';
 import type { TabId } from '../types';
 
 interface BottomNavProps {
@@ -9,56 +10,34 @@ interface BottomNavProps {
   hasActiveRoom?: boolean;
 }
 
-const ITEMS: Array<{ id: TabId; label: string; icon: typeof Home }> = [
+const ITEMS = [
   { id: 'home', label: 'Home', icon: Home },
   { id: 'games', label: 'Games', icon: Gamepad2 },
-  { id: 'questions', label: 'Ask', icon: MessageCircleHeart },
+  { id: 'questions', label: 'Ask', icon: Send },
   { id: 'room', label: 'Room', icon: Users },
-  { id: 'profile', label: 'You', icon: UserRound },
-];
+  { id: 'profile', label: 'You', icon: null },
+] as const;
 
+// Floating icon bar, like the newest social apps
 export function BottomNav({ active, onChange, hasActiveRoom }: BottomNavProps) {
+  const { user } = useAuth();
   return (
-    <nav className="glass-nav fixed inset-x-0 bottom-0 z-40 safe-pb">
-      <div className="mx-auto flex max-w-md items-center justify-around px-2 pt-2">
-        {ITEMS.map((item) => {
-          const Icon = item.icon;
-          const isActive = active === item.id;
+    <nav className="fixed inset-x-0 bottom-0 z-40 px-4 pb-3 safe-pb">
+      <div className="mx-auto flex max-w-md items-center justify-around rounded-full border border-white/10 bg-[#1b1622] p-1.5 shadow-2xl">
+        {ITEMS.map(({ id, label, icon: Icon }) => {
+          const on = active === id;
           return (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => {
-                haptics.light();
-                onChange(item.id);
-              }}
-              className="relative flex flex-1 flex-col items-center gap-1 py-1.5 text-[11px] font-medium transition-colors"
-            >
-              {isActive && (
-                <motion.div
-                  layoutId="nav-active-pill"
-                  transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-                  className="absolute -top-0.5 h-8 w-14 rounded-full bg-[#D98C8E]/18 border border-[#F5CDB8]/25"
-                />
+            <button key={id} type="button" aria-label={label}
+              onClick={() => { haptics.light(); onChange(id); }}
+              className={`relative flex h-12 flex-1 items-center justify-center rounded-full ${on ? 'bg-white/12 text-white' : 'text-[#c9bfd0]'}`}>
+              {Icon ? (
+                <Icon className="h-6 w-6" strokeWidth={on ? 2.6 : 1.8} />
+              ) : (
+                <span className={`rounded-full border-2 ${on ? 'border-white' : 'border-transparent'}`}>
+                  <Photo id={user?.id || ''} fallback={user?.name?.slice(0, 1) || '🙂'} size="h-7 w-7" />
+                </span>
               )}
-              <div className="relative flex items-center justify-center">
-                <Icon
-                  className={`h-5 w-5 transition-colors duration-200 ${
-                    isActive ? 'text-[#F5CDB8]' : 'text-[#A997AE]'
-                  }`}
-                  strokeWidth={isActive ? 2.3 : 1.8}
-                />
-                {item.id === 'room' && hasActiveRoom && (
-                  <span className="absolute -right-1 -top-0.5 h-2 w-2 rounded-full bg-[#F5CDB8] shadow-[0_0_8px_#F5CDB8]" />
-                )}
-              </div>
-              <span
-                className={`relative transition-colors ${
-                  isActive ? 'text-[#FAF2EE]' : 'text-[#A997AE]'
-                }`}
-              >
-                {item.label}
-              </span>
+              {id === 'room' && hasActiveRoom && <span className="absolute right-4 top-2 h-2 w-2 rounded-full bg-[#F5CDB8]" />}
             </button>
           );
         })}
