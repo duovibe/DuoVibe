@@ -33,7 +33,9 @@ export function Friends({ friend, onSelect, onNotify, manage }: Props) {
   const [loaded, setLoaded] = useState(() => Boolean(cached(user?.id)));
   const [input, setInput] = useState('');
   const [text, setText] = useState('');
-  const [msgs, setMsgs] = useState<Msg[]>([]);
+  // Each person's chat is kept apart, so one never shows in another's screen
+  const [threads, setThreads] = useState<Record<string, Msg[]>>({});
+  const msgs = (friend && threads[friend.user_id]) || [];
   const [open, setOpen] = useState(false);
   const [rec, setRec] = useState<MediaRecorder | null>(null);
   const [typing, setTyping] = useState(false);
@@ -68,12 +70,12 @@ export function Friends({ friend, onSelect, onNotify, manage }: Props) {
   useEffect(() => { loadFriends(); }, [loadFriends, open]);
 
   const loadMsgs = useCallback(async () => {
-    if (!supabase || !friend) return setMsgs([]);
+    if (!supabase || !friend) return;
     const id = friend.user_id;
     const { data } = await supabase.from('messages').select('*')
       .or(`sender.eq.${id},receiver.eq.${id}`)
       .order('created_at', { ascending: false }).limit(100);
-    setMsgs((data || []).reverse());
+    setThreads((t) => ({ ...t, [id]: (data || []).reverse() }));
     if (data?.some((m) => m.sender === id && !m.seen_at)) {
       if (localStorage.getItem('duovibe_receipts') !== 'off') await supabase.rpc('mark_seen', { p_from: id });
     }
@@ -144,6 +146,13 @@ export function Friends({ friend, onSelect, onNotify, manage }: Props) {
     if (error) onNotify(error.message, 'error');
     loadMsgs();
   };
+
+  useEffect(() => {
+    setText('');
+    setReplyTo(null);
+    setPicked(null);
+    setQuery(null);
+  }, [friend?.user_id]);
 
   const addFriend = async () => {
     const { error } = await supabase!.rpc('add_friend', { p_code: input });
