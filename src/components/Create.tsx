@@ -116,7 +116,41 @@ function Focus() {
   );
 }
 
-const TOOLS = { 'Card maker': CardMaker, 'Avatar maker': AvatarMaker, 'Bill split': BillSplit, 'Focus timer': Focus };
+function MyWheel() {
+  const [text, setText] = useState(() => localStorage.getItem('duovibe_wheel') || 'Movie, Walk, Cook, Call');
+  const [result, setResult] = useState('');
+  const spin = () => {
+    const options = text.split(',').map((o) => o.trim()).filter(Boolean);
+    setResult(options[Math.floor(Math.random() * options.length)] || 'Add some choices');
+  };
+  return (
+    <div className="space-y-3 text-center">
+      <input className={field} value={text} onChange={(e) => { setText(e.target.value); localStorage.setItem('duovibe_wheel', e.target.value); }} />
+      <p className="text-3xl font-bold">{result || '?'}</p>
+      <button type="button" className={btn} onClick={spin}>Choose for us</button>
+    </div>
+  );
+}
+
+function Scoreboard() {
+  const [score, setScore] = useState<number[]>(() => JSON.parse(localStorage.getItem('duovibe_score') || '[0,0]'));
+  const save = (next: number[]) => { setScore(next); localStorage.setItem('duovibe_score', JSON.stringify(next)); };
+  return (
+    <div className="space-y-3 text-center">
+      <div className="grid grid-cols-2 gap-3">
+        {['Me', 'Them'].map((name, i) => (
+          <button key={name} type="button" className="glass-soft rounded-2xl py-6" onClick={() => save(score.map((v, j) => (i === j ? v + 1 : v)))}>
+            <span className="block text-4xl font-bold">{score[i]}</span>
+            <span className="text-xs">{name} · tap for +1</span>
+          </button>
+        ))}
+      </div>
+      <button type="button" className="text-xs underline" onClick={() => save([0, 0])}>Reset</button>
+    </div>
+  );
+}
+
+const TOOLS = { 'My wheel': MyWheel, 'Scoreboard': Scoreboard, 'Card maker': CardMaker, 'Avatar maker': AvatarMaker, 'Bill split': BillSplit, 'Focus timer': Focus };
 
 export function Create() {
   const [name, setName] = useState<keyof typeof TOOLS>('Card maker');

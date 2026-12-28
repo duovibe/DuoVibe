@@ -1,3 +1,4 @@
+import { Ten } from './Ten';
 import { Create } from './Create';
 import { Recap } from './Recap';
 import { useCallback, useEffect, useState } from 'react';
@@ -93,12 +94,18 @@ function Album({ friend }: { friend: Friend }) {
   return <div className="grid grid-cols-3 gap-1">{photos?.map((p) => <img key={p.id} src={p.image} alt="" className="aspect-square w-full rounded-lg object-cover" />)}</div>;
 }
 
-const TABS = ['Mood', 'Lists', 'Pet', 'Album', 'Recap', 'Create'] as const;
+const TABS = ['Mood', 'Lists', 'Pet', 'Album', 'Recap', 'Create', 'More'] as const;
 
 export function Us() {
   const [open, setOpen] = useState(false);
   const [tab, setTab] = useState<(typeof TABS)[number]>('Mood');
   const [friend, setFriend] = useState<Friend | null>(null);
+  // Close this screen when a bottom button is used
+  useEffect(() => {
+    const close = () => setOpen(false);
+    window.addEventListener('duovibe-tab', close);
+    return () => window.removeEventListener('duovibe-tab', close);
+  }, []);
   return (
     <>
       <button type="button" className="glass-card w-full rounded-3xl py-5 font-bold" onClick={() => setOpen(true)}>💞 Our Space</button>
@@ -111,11 +118,12 @@ export function Us() {
           {tab === 'Mood' && <MoodCheck />}
           {tab === 'Create' && <Create />}
           {tab === 'Lists' && <Together />}
-          {(tab === 'Pet' || tab === 'Album' || tab === 'Recap') && (
+          {(tab === 'Pet' || tab === 'Album' || tab === 'Recap' || tab === 'More') && (
             <>
               <Friends friend={friend} onSelect={setFriend} onNotify={() => {}} />
               {friend && tab === 'Pet' && <Care key={friend.user_id} friend={friend} />}
               {friend && tab === 'Album' && <Album key={friend.user_id} friend={friend} />}
+              {friend && tab === 'More' && <Ten key={friend.user_id} friend={friend} />}
               {friend && tab === 'Recap' && <Recap key={friend.user_id} friend={friend} />}
             </>
           )}

@@ -59,6 +59,12 @@ const daysLeft = (date: string) => {
 export function SpecialDays() {
   const { user } = useAuth();
   const [open, setOpen] = useState(false);
+  // Close this screen when a bottom button is used
+  useEffect(() => {
+    const close = () => setOpen(false);
+    window.addEventListener('duovibe-tab', close);
+    return () => window.removeEventListener('duovibe-tab', close);
+  }, []);
   const [friend, setFriend] = useState<Friend | null>(null);
   const [days, setDays] = useState<Day[]>([]);
   const [title, setTitle] = useState('');
