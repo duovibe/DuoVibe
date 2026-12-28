@@ -15,6 +15,7 @@ const LISTS: Record<string, [string, string]> = {
   promises: ['Our Promises', 'A promise to each other'],
   jokes: ['Inside Jokes', 'Only we understand this'],
   recipes: ['Cook Together', 'A dish to try'],
+  todo: ['To Do List', 'Something to get done'],
   goals: ['Shared Goals', 'A goal for both of us'],
 };
 

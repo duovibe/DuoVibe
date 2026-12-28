@@ -5,7 +5,7 @@ import { supabase } from '../lib/supabase';
 import { Photo } from './Extras';
 
 export interface Friend { user_id: string; name: string }
-interface Msg { id: string; sender: string; body: string; is_question: boolean; audio?: string; image?: string; seen_at?: string; reply?: string; liked?: boolean; created_at: string; receiver: string }
+interface Msg { id: string; sender: string; body: string; is_question: boolean; audio?: string; image?: string; seen_at?: string; reply?: string; liked?: boolean; pinned?: boolean; created_at: string; receiver: string }
 interface Props {
   manage?: boolean;
   friend: Friend | null;
@@ -42,6 +42,7 @@ export function Friends({ friend, onSelect, onNotify, manage }: Props) {
   const [picked, setPicked] = useState<string | null>(null);
   const [replyTo, setReplyTo] = useState<string | null>(null);
   const [recent, setRecent] = useState<Msg[]>([]);
+  const [query, setQuery] = useState<string | null>(null);
   const online = Boolean(supabase && user && !user.isDemo);
 
   // Show the saved person before the screen is drawn
@@ -134,6 +135,12 @@ export function Friends({ friend, onSelect, onNotify, manage }: Props) {
 
   const like = async (id: string) => {
     const { error } = await supabase!.rpc('toggle_like', { p_id: id });
+    if (error) onNotify(error.message, 'error');
+    loadMsgs();
+  };
+
+  const pin = async (id: string) => {
+    const { error } = await supabase!.rpc('toggle_pin', { p_id: id });
     if (error) onNotify(error.message, 'error');
     loadMsgs();
   };
@@ -263,16 +270,21 @@ export function Friends({ friend, onSelect, onNotify, manage }: Props) {
                   <b className="block truncate">{friend.name}</b>
                   <span className="text-xs opacity-60">{typing ? 'typing...' : 'DuoVibe chat'}</span>
                 </div>
+                <button type="button" className="text-xs font-bold" onClick={() => setQuery(query === null ? '' : null)}>{query === null ? 'Search' : 'Close search'}</button>
                 {manage && <button type="button" className="text-xs underline opacity-60" onClick={removeFriend}>Remove</button>}
               </div>
+              {query !== null && <input autoFocus className="velvet-input mt-2 rounded-full px-4 py-2 text-sm" placeholder="Search this chat" value={query} onChange={(e) => setQuery(e.target.value)} />}
+              {msgs.filter((m) => m.pinned).slice(-3).map((m) => (
+                <button key={m.id} type="button" className="mt-1 truncate rounded-xl bg-white/10 px-3 py-1 text-left text-xs" onClick={() => pin(m.id)}>📌 {m.body} · tap to unpin</button>
+              ))}
               <div className="flex flex-1 flex-col-reverse overflow-y-auto py-2">
                 <div className="space-y-2">
-                  {msgs.map((m, i) => {
+                  {msgs.filter((m) => !query || m.body.toLowerCase().includes(query.toLowerCase())).map((m, i, shown) => {
                     const mine = m.sender === user!.id;
                     const date = new Date(m.created_at).toDateString();
                     return (
                       <div key={m.id}>
-                        {(i === 0 || new Date(msgs[i - 1].created_at).toDateString() !== date) && <p className="py-2 text-center text-[10px] opacity-50">{date}</p>}
+                        {(i === 0 || new Date(shown[i - 1].created_at).toDateString() !== date) && <p className="py-2 text-center text-[10px] opacity-50">{date}</p>}
                         <div className={mine ? 'text-right' : 'text-left'}>
                           <div onClick={() => setPicked(picked === m.id ? null : m.id)} className={`pop inline-block max-w-[80%] rounded-3xl px-4 py-2 text-left text-sm ${mine ? 'rg-gradient text-white' : 'bg-white/10'}`}>
                             {m.reply && <div className="mb-1 border-l-2 border-white/60 pl-2 text-xs opacity-70">{m.reply}</div>}
@@ -288,6 +300,7 @@ export function Friends({ friend, onSelect, onNotify, manage }: Props) {
                           {picked === m.id && (
                             <div className="my-1 inline-flex gap-4 rounded-full bg-white/10 px-4 py-2 text-xs">
                               <button type="button" onClick={() => { like(m.id); setPicked(null); }}>❤️ Like</button>
+                              <button type="button" onClick={() => { pin(m.id); setPicked(null); }}>{m.pinned ? 'Unpin' : 'Pin'}</button>
                               <button type="button" onClick={() => { setReplyTo(m.body.slice(0, 120)); setPicked(null); }}>Reply</button>
                               <button type="button" onClick={() => { navigator.clipboard?.writeText(m.body); setPicked(null); }}>Copy</button>
                               {mine && <button type="button" className="text-red-300" onClick={() => unsend(m.id)}>Unsend</button>}
