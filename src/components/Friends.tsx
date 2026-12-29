@@ -1,3 +1,4 @@
+import { ChatView } from './ChatView';
 import { say, confirmBox } from '../lib/dialog';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -105,14 +106,6 @@ export function Friends({ friend, onSelect, onNotify, manage }: Props) {
     }
   }, [friend?.user_id]);
 
-  useEffect(() => {
-    if (!supabase || !open) return;
-    loadMsgs();
-    const ch = supabase.channel('chat')
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'messages' }, loadMsgs)
-      .subscribe();
-    return () => { supabase?.removeChannel(ch); };
-  }, [open, loadMsgs]);
 
   useEffect(() => {
     if (!supabase || !open || !friend || !user) return;
@@ -290,7 +283,7 @@ export function Friends({ friend, onSelect, onNotify, manage }: Props) {
             <div className="flex-1 space-y-3 overflow-y-auto">
               <div className="flex items-center justify-between">
                 <b className="text-2xl">Messages</b>
-                <button type="button" className={btn} onClick={() => setOpen(false)}>Close</button>
+                <button data-back type="button" className={btn} onClick={() => setOpen(false)}>Close</button>
               </div>
               {friends.map((f) => {
                 const theirs = recent.filter((m) => m.sender === f.user_id || m.receiver === f.user_id);
@@ -318,92 +311,7 @@ export function Friends({ friend, onSelect, onNotify, manage }: Props) {
               </div>
             </div>
           ) : (
-            <>
-              <div className="flex items-center gap-3 border-b border-white/10 pb-3">
-                <button type="button" className="px-2 text-2xl" aria-label="Back" onClick={() => { setView('list'); setReplyTo(null); }}>‹</button>
-                <Photo id={friend.user_id} />
-                <div className="min-w-0 flex-1">
-                  <b className="block truncate">{friend.name}</b>
-                  <span className="text-xs opacity-60">{typing ? 'typing...' : 'DuoVibe chat'}</span>
-                </div>
-                <button type="button" className="text-xs font-bold" onClick={() => setQuery(query === null ? '' : null)}>{query === null ? 'Search' : 'Close search'}</button>
-                {manage && <button type="button" className="text-xs underline opacity-60" onClick={removeFriend}>Remove</button>}
-              </div>
-              <div className="flex gap-2 pt-2">
-                {['', '#3b1f4d', '#12324a', '#17382c', '#4a2318'].map((c) => (
-                  <button key={c} type="button" aria-label="Chat theme" className={`h-5 w-5 rounded-full border ${theme === c ? 'border-white' : 'border-white/20'}`} style={{ background: c || '#100b16' }}
-                    onClick={() => { localStorage.setItem('duovibe_chat_theme', c); setTheme(c); }} />
-                ))}
-              </div>
-              {query !== null && <input autoFocus className="velvet-input mt-2 rounded-full px-4 py-2 text-sm" placeholder="Search this chat" value={query} onChange={(e) => setQuery(e.target.value)} />}
-              {msgs.filter((m) => m.pinned).slice(-3).map((m) => (
-                <button key={m.id} type="button" className="mt-1 truncate rounded-xl bg-white/10 px-3 py-1 text-left text-xs" onClick={() => pin(m.id)}>📌 {m.body} · tap to unpin</button>
-              ))}
-              <div className="flex flex-1 flex-col-reverse overflow-y-auto rounded-2xl px-2 py-2" style={{ background: theme || undefined }}>
-                <div className="space-y-2">
-                  {msgs.filter((m) => !query || m.body.toLowerCase().includes(query.toLowerCase())).map((m, i, shown) => {
-                    const mine = m.sender === user!.id;
-                    const date = new Date(m.created_at).toDateString();
-                    return (
-                      <div key={m.id}>
-                        {(i === 0 || new Date(shown[i - 1].created_at).toDateString() !== date) && <p className="py-2 text-center text-[10px] opacity-50">{date}</p>}
-                        <div className={mine ? 'text-right' : 'text-left'}>
-                          <div onClick={() => setPicked(picked === m.id ? null : m.id)} className={`pop inline-block max-w-[80%] rounded-3xl px-4 py-2 text-left text-sm ${mine ? 'rg-gradient text-white' : 'bg-white/10'}`}>
-                            {m.reply && <div className="mb-1 border-l-2 border-white/60 pl-2 text-xs opacity-70">{m.reply}</div>}
-                            {m.is_question ? (
-                              <div className="w-56 space-y-2 rounded-2xl bg-[#1b1622] p-4 text-center text-white">
-                                <p className="text-[10px] uppercase tracking-widest text-[#F5CDB8]">DuoVibe question</p>
-                                <p className="text-base font-bold">{m.body.split(' · ')[0]}</p>
-                                {m.body.includes(' · ') && <p className="rounded-full bg-white/10 px-2 py-1 text-[11px]">✨ {m.body.split(' · ')[1]}</p>}
-                                <span className="rg-gradient block rounded-full py-1.5 text-xs font-bold text-[#1A0E16]"
-                                  onClick={(e) => { e.stopPropagation(); setReplyTo(m.body.split(' · ')[0].slice(0, 120)); }}>Answer</span>
-                              </div>
-                            ) : m.body}
-                            {m.image && <img src={m.image} alt="" className="mt-1 max-h-60 rounded-2xl" />}
-                            {m.audio && <audio controls src={m.audio} className="mt-1 h-8 w-52" />}
-                          </div>
-                          <div className="text-[10px] opacity-60">
-                            {m.liked && '❤️ '}{new Date(m.created_at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}
-                            {mine && (Date.parse(m.created_at) > Date.now() ? ' · Scheduled' : m.seen_at ? ' · Seen' : ' · Sent')}
-                          </div>
-                          {picked === m.id && (
-                            <div className="my-1 inline-flex gap-4 rounded-full bg-white/10 px-4 py-2 text-xs">
-                              <button type="button" onClick={() => { like(m.id); setPicked(null); }}>❤️ Like</button>
-                              <button type="button" onClick={() => { pin(m.id); setPicked(null); }}>{m.pinned ? 'Unpin' : 'Pin'}</button>
-                              <button type="button" onClick={() => { setReplyTo(m.body.slice(0, 120)); setPicked(null); }}>Reply</button>
-                              <button type="button" onClick={() => { navigator.clipboard?.writeText(m.body); setPicked(null); }}>Copy</button>
-                              {mine && <button type="button" className="text-red-300" onClick={() => unsend(m.id)}>Unsend</button>}
-                            </div>
-                          )}
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-              {stickers && (
-                <div className="grid grid-cols-3 gap-2 pb-2">
-                  {STICKERS.map((s) => <button key={s} type="button" onClick={() => { setStickers(false); post('Sticker', undefined, s); }}><img src={s} alt="Sticker" /></button>)}
-                </div>
-              )}
-              {sending && <p className="pb-1 text-xs opacity-70">Sending photo...</p>}
-              {replyTo && <button type="button" className="truncate pb-1 text-left text-xs opacity-70" onClick={() => setReplyTo(null)}>Replying to: {replyTo} ✕</button>}
-              <div className="flex items-center gap-2 pb-1 text-[11px]">
-                <button type="button" className={`rounded-full px-2 py-1 ${vanish ? 'rg-gradient text-[#1A0E16]' : 'bg-white/10'}`} onClick={() => setVanish(!vanish)}>⏳ {vanish ? 'Disappears in 24h' : 'Disappearing off'}</button>
-                <label className="flex items-center gap-1 opacity-80">Send later<input type="datetime-local" className="w-40 rounded bg-white/10 px-1" value={later} onChange={(e) => setLater(e.target.value)} /></label>
-              </div>
-              <div className="flex items-center gap-2">
-                <button type="button" className="text-xs font-bold" onClick={() => setStickers(!stickers)}>Stickers</button>
-                <label className="text-2xl">📷<input type="file" accept="image/*" hidden onChange={(e) => { sendPhoto(e.target.files?.[0]); e.target.value = ''; }} /></label>
-                <input className="velvet-input min-w-0 flex-1 rounded-full px-4 py-2 text-sm" placeholder="Message..." value={text} onChange={(e) => { setText(e.target.value); typingCh.current?.send({ type: 'broadcast', event: 'typing', payload: {} }); }} />
-                {text.trim() ? <button type="button" className={btn} onClick={send}>Send</button> : (
-                  <>
-                    <button type="button" className="text-2xl" aria-label="Voice note" onClick={record}>{rec ? '⏹' : '🎤'}</button>
-                    <button type="button" className="text-2xl" aria-label="Send heart" onClick={() => post('❤️')}>❤️</button>
-                  </>
-                )}
-              </div>
-            </>
+            <ChatView key={friend.user_id} friend={friend} stickers={STICKERS} onBack={() => setView('list')} />
           )}
         </div>,
         document.body,
@@ -419,6 +327,7 @@ export function Notifier({ onNotify }: { onNotify: Props['onNotify'] }) {
     if (!supabase || !user || user.isDemo) return;
     const ch = supabase.channel('inbox')
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages', filter: `receiver=eq.${user.id}` }, ({ new: m }) => {
+        if (localStorage.getItem(`mute_${m.sender}`)) return;
         if (localStorage.getItem('duovibe_vibrate') !== 'off') navigator.vibrate?.(200);
         onNotify(`New: ${String(m.body).slice(0, 60)}`, 'info');
       })
