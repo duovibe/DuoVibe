@@ -1,3 +1,4 @@
+import { say } from '../lib/dialog';
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import { App as CapApp } from '@capacitor/app';
 import { Browser } from '@capacitor/browser';
@@ -97,7 +98,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       } else if (!problem) {
         problem = 'No login details came back.';
       }
-      if (problem) window.alert('Login failed: ' + problem);
+      if (problem) say('Login failed: ' + problem);
     };
 
     const listener = CapApp.addListener('appUrlOpen', ({ url }) => handleUrl(url));
