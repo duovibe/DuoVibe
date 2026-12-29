@@ -1,4 +1,6 @@
-import { useEffect, useState } from 'react';
+import { LAST_TEN } from './Ten3';
+import { MORE_TEN } from './Ten2';
+import { useEffect, useState, type ComponentType } from 'react';
 import { supabase } from '../lib/supabase';
 import type { Friend } from './Friends';
 
@@ -154,10 +156,10 @@ function Breathe() {
   );
 }
 
-const ALL = { 'On this day': OnThisDay, Milestones, 'Chat streak': Streak, 'Year recap': Year, Garden, Collage, 'Know me quiz': Quiz, 'Colour memory': Simon, 'Treasure hunt': Treasure, Breathe };
+const ALL: Record<string, ComponentType<{ msgs: M[] }>> = { 'On this day': OnThisDay, Milestones, 'Chat streak': Streak, 'Year recap': Year, Garden, Collage, 'Know me quiz': Quiz, 'Colour memory': Simon, 'Treasure hunt': Treasure, Breathe, ...MORE_TEN, ...LAST_TEN };
 
 export function Ten({ friend }: { friend: Friend }) {
-  const [name, setName] = useState<keyof typeof ALL>('On this day');
+  const [name, setName] = useState('On this day');
   const [msgs, setMsgs] = useState<M[]>([]);
   useEffect(() => {
     const id = friend.user_id;
@@ -168,7 +170,7 @@ export function Ten({ friend }: { friend: Friend }) {
   return (
     <div className="glass-card space-y-3 rounded-3xl p-4">
       <div className="grid grid-cols-2 gap-2">
-        {(Object.keys(ALL) as (keyof typeof ALL)[]).map((n) => <button key={n} type="button" className={`rounded-xl py-2 text-xs font-bold ${n === name ? 'rg-gradient text-[#1A0E16]' : 'glass-soft'}`} onClick={() => setName(n)}>{n}</button>)}
+        {Object.keys(ALL).map((n) => <button key={n} type="button" className={`rounded-xl py-2 text-xs font-bold ${n === name ? 'rg-gradient text-[#1A0E16]' : 'glass-soft'}`} onClick={() => setName(n)}>{n}</button>)}
       </div>
       <View msgs={msgs} />
     </div>
