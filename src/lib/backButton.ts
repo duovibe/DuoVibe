@@ -7,6 +7,14 @@ import { Capacitor } from '@capacitor/core';
  * Your handler returns `true` when it consumed the back press (e.g., closed a modal,
  * exited a room, or moved back to the Home tab), or `false` if the app should exit.
  */
+// Back closes the thing opened last: it presses that screen's own back or close button
+function closeTop() {
+  const found = Array.from(document.querySelectorAll<HTMLElement>('[data-back], [aria-label="Back"], [aria-label="Close"]'))
+    .filter((el) => el.getClientRects().length && getComputedStyle(el).visibility !== 'hidden');
+  found[found.length - 1]?.click();
+  return found.length > 0;
+}
+
 export function useBackButton(handler: () => boolean) {
   const handlerRef = useRef(handler);
   handlerRef.current = handler;
@@ -18,7 +26,7 @@ export function useBackButton(handler: () => boolean) {
     }
 
     const onPopState = () => {
-      const consumed = handlerRef.current();
+      const consumed = closeTop() || handlerRef.current();
       if (consumed) {
         window.history.pushState({ duovibeGuard: true }, '', window.location.href);
       }
@@ -29,7 +37,7 @@ export function useBackButton(handler: () => boolean) {
     let removeCapListener: (() => void) | undefined;
     if (Capacitor.isNativePlatform()) {
       CapApp.addListener('backButton', () => {
-        const consumed = handlerRef.current();
+        const consumed = closeTop() || handlerRef.current();
         if (!consumed) {
           CapApp.exitApp();
         }
