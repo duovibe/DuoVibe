@@ -1,3 +1,4 @@
+import { askPin, confirmBox } from '../lib/dialog';
 import { useState } from 'react';
 import { supabase } from '../lib/supabase';
 
@@ -17,7 +18,7 @@ export function Settings({ onNotify }: { onNotify: (m: string, t?: 'success') =>
     redraw((n) => n + 1);
   };
   const clear = async (table: string, column: string, what: string) => {
-    if (!supabase || !window.confirm(`Delete ${what}? This cannot be undone.`)) return;
+    if (!supabase || !(await confirmBox(`Delete ${what}? This cannot be undone.`))) return;
     const { data } = await supabase.auth.getUser();
     if (!data.user) return;
     const { error } = await supabase.from(table).delete().eq(column, data.user.id);
@@ -73,8 +74,8 @@ export function Settings({ onNotify }: { onNotify: (m: string, t?: 'success') =>
       <details>
         <summary className="py-2">🔐 App lock</summary>
         <div className="flex gap-2">
-          <button type="button" className={chip(false)} onClick={() => {
-            const pin = window.prompt('Choose a 4-digit PIN')?.trim() || '';
+          <button type="button" className={chip(false)} onClick={async () => {
+            const pin = (await askPin('Choose a 4-digit PIN')) || '';
             if (/^\d{4}$/.test(pin)) { localStorage.setItem('app_pin', pin); onNotify('App lock is on', 'success'); }
             else if (pin) onNotify('Use exactly 4 numbers');
           }}>Set PIN</button>

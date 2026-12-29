@@ -110,7 +110,7 @@ export function Us() {
     <>
       <button type="button" className="glass-card w-full rounded-3xl py-5 font-bold" onClick={() => setOpen(true)}>💞 Our Space</button>
       {open && createPortal(
-        <div className="drawer fixed inset-0 z-30 space-y-4 overflow-y-auto bg-[#07060d] p-5 safe-pt safe-pb">
+        <div className="drawer fixed inset-0 z-[45] space-y-4 overflow-y-auto bg-[#07060d] p-5 safe-pt safe-pb">
           <button type="button" className="text-lg font-bold" onClick={() => setOpen(false)}>‹ Our Space</button>
           <div className="grid grid-cols-3 gap-1">
             {TABS.map((t) => <button key={t} type="button" className={`rounded-xl py-2 text-xs font-bold ${tab === t ? 'rg-gradient text-[#1A0E16]' : 'glass-soft'}`} onClick={() => setTab(t)}>{t}</button>)}

@@ -73,7 +73,7 @@ export function Together() {
         ))}
       </div>
       {kind && createPortal(
-        <div className="drawer fixed inset-0 z-40 space-y-4 overflow-y-auto bg-[#07060d] p-5 safe-pt safe-pb">
+        <div className="drawer fixed inset-0 z-[46] space-y-4 overflow-y-auto bg-[#07060d] p-5 safe-pt safe-pb">
           <button type="button" className="text-lg font-bold" onClick={() => { setKind(null); setStatus(''); }}>‹ {LISTS[kind][0]}</button>
           <Friends friend={friend} onSelect={setFriend} onNotify={setStatus} />
           {friend && (

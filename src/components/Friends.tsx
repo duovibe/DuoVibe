@@ -1,3 +1,4 @@
+import { say, confirmBox } from '../lib/dialog';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useAuth } from '../context/AuthContext';
@@ -130,7 +131,7 @@ export function Friends({ friend, onSelect, onNotify, manage }: Props) {
     const to = friend.user_id;
     const img = new Image();
     const url = URL.createObjectURL(file);
-    img.onerror = () => window.alert('This photo type cannot be opened. Try a screenshot of it.');
+    img.onerror = () => say('This photo type cannot be opened. Try a screenshot of it.');
     img.onload = async () => {
       setSending(true);
       // make it smaller until it is light enough for mobile data
@@ -155,14 +156,14 @@ export function Friends({ friend, onSelect, onNotify, manage }: Props) {
         await new Promise((r) => setTimeout(r, 1500));
       }
       setSending(false);
-      if (problem) window.alert('Photo not sent: ' + problem);
+      if (problem) say('Photo not sent: ' + problem);
       else loadMsgs();
     };
     img.src = url;
   };
 
   const removeFriend = async () => {
-    if (!friend || !window.confirm(`Remove ${friend.name}?`)) return;
+    if (!friend || !(await confirmBox(`Remove ${friend.name}?`))) return;
     const { error } = await supabase!.rpc('remove_friend', { p_friend: friend.user_id });
     if (error) return onNotify(error.message, 'error');
     loadFriends();
