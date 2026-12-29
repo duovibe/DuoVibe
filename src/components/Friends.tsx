@@ -53,6 +53,8 @@ export function Friends({ friend, onSelect, onNotify, manage }: Props) {
   const [sending, setSending] = useState(false);
   const [theme, setTheme] = useState(() => localStorage.getItem('duovibe_chat_theme') || '');
   const [stickers, setStickers] = useState(false);
+  const [vanish, setVanish] = useState(false);
+  const [later, setLater] = useState('');
   const online = Boolean(supabase && user && !user.isDemo);
 
   // Show the saved person before the screen is drawn
@@ -214,9 +216,12 @@ export function Friends({ friend, onSelect, onNotify, manage }: Props) {
   const post = async (body: string, audio?: string, image?: string) => {
     if (!friend) return onNotify('Choose a person first', 'error');
     const { error } = await supabase!.from('messages')
-      .insert({ sender: user!.id, receiver: friend.user_id, body, audio, image, reply: replyTo || undefined });
+      .insert({ sender: user!.id, receiver: friend.user_id, body, audio, image, reply: replyTo || undefined,
+        created_at: later ? new Date(later).toISOString() : undefined,
+        expires_at: vanish ? new Date((later ? Date.parse(later) : Date.now()) + 86400000).toISOString() : undefined });
     if (error) return onNotify(error.message, 'error');
     setReplyTo(null);
+    setLater('');
     loadMsgs();
   };
 
@@ -359,7 +364,7 @@ export function Friends({ friend, onSelect, onNotify, manage }: Props) {
                           </div>
                           <div className="text-[10px] opacity-60">
                             {m.liked && '❤️ '}{new Date(m.created_at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}
-                            {mine && (m.seen_at ? ' · Seen' : ' · Sent')}
+                            {mine && (Date.parse(m.created_at) > Date.now() ? ' · Scheduled' : m.seen_at ? ' · Seen' : ' · Sent')}
                           </div>
                           {picked === m.id && (
                             <div className="my-1 inline-flex gap-4 rounded-full bg-white/10 px-4 py-2 text-xs">
@@ -383,6 +388,10 @@ export function Friends({ friend, onSelect, onNotify, manage }: Props) {
               )}
               {sending && <p className="pb-1 text-xs opacity-70">Sending photo...</p>}
               {replyTo && <button type="button" className="truncate pb-1 text-left text-xs opacity-70" onClick={() => setReplyTo(null)}>Replying to: {replyTo} ✕</button>}
+              <div className="flex items-center gap-2 pb-1 text-[11px]">
+                <button type="button" className={`rounded-full px-2 py-1 ${vanish ? 'rg-gradient text-[#1A0E16]' : 'bg-white/10'}`} onClick={() => setVanish(!vanish)}>⏳ {vanish ? 'Disappears in 24h' : 'Disappearing off'}</button>
+                <label className="flex items-center gap-1 opacity-80">Send later<input type="datetime-local" className="w-40 rounded bg-white/10 px-1" value={later} onChange={(e) => setLater(e.target.value)} /></label>
+              </div>
               <div className="flex items-center gap-2">
                 <button type="button" className="text-xs font-bold" onClick={() => setStickers(!stickers)}>Stickers</button>
                 <label className="text-2xl">📷<input type="file" accept="image/*" hidden onChange={(e) => { sendPhoto(e.target.files?.[0]); e.target.value = ''; }} /></label>

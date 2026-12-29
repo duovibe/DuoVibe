@@ -1,3 +1,4 @@
+import { Groups, Keepsakes } from './Part2';
 import { Ten } from './Ten';
 import { Create } from './Create';
 import { Recap } from './Recap';
@@ -94,7 +95,7 @@ function Album({ friend }: { friend: Friend }) {
   return <div className="grid grid-cols-3 gap-1">{photos?.map((p) => <img key={p.id} src={p.image} alt="" className="aspect-square w-full rounded-lg object-cover" />)}</div>;
 }
 
-const TABS = ['Mood', 'Lists', 'Pet', 'Album', 'Recap', 'Create', 'More'] as const;
+const TABS = ['Mood', 'Lists', 'Pet', 'Album', 'Recap', 'Create', 'More', 'Group', 'Keep'] as const;
 
 export function Us() {
   const [open, setOpen] = useState(false);
@@ -116,13 +117,15 @@ export function Us() {
             {TABS.map((t) => <button key={t} type="button" className={`rounded-xl py-2 text-xs font-bold ${tab === t ? 'rg-gradient text-[#1A0E16]' : 'glass-soft'}`} onClick={() => setTab(t)}>{t}</button>)}
           </div>
           {tab === 'Mood' && <MoodCheck />}
+          {tab === 'Group' && <Groups />}
           {tab === 'Create' && <Create />}
           {tab === 'Lists' && <Together />}
-          {(tab === 'Pet' || tab === 'Album' || tab === 'Recap' || tab === 'More') && (
+          {(tab === 'Pet' || tab === 'Album' || tab === 'Recap' || tab === 'More' || tab === 'Keep') && (
             <>
               <Friends friend={friend} onSelect={setFriend} onNotify={() => {}} />
               {friend && tab === 'Pet' && <Care key={friend.user_id} friend={friend} />}
               {friend && tab === 'Album' && <Album key={friend.user_id} friend={friend} />}
+              {friend && tab === 'Keep' && <Keepsakes key={friend.user_id} friend={friend} />}
               {friend && tab === 'More' && <Ten key={friend.user_id} friend={friend} />}
               {friend && tab === 'Recap' && <Recap key={friend.user_id} friend={friend} />}
             </>
