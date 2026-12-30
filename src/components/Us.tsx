@@ -1,3 +1,4 @@
+import { Smile, ListChecks, PawPrint, Images, BookOpen, BarChart3, Gamepad2, Sparkles, Users, Palette } from 'lucide-react';
 import { Live } from './Live';
 import { Groups, Keepsakes } from './Part2';
 import { Ten } from './Ten';
@@ -96,42 +97,55 @@ function Album({ friend }: { friend: Friend }) {
   return <div className="grid grid-cols-3 gap-1">{photos?.map((p) => <img key={p.id} src={p.image} alt="" className="aspect-square w-full rounded-lg object-cover" />)}</div>;
 }
 
-const TABS = ['Mood', 'Lists', 'Pet', 'Album', 'Recap', 'Create', 'More', 'Group', 'Keep', 'Live'] as const;
+const SECTIONS = [
+  ['Just us two', [['Mood', 'How we feel', Smile, 340], ['Lists', 'Plans and wishes', ListChecks, 265], ['Pet', 'Pet and habits', PawPrint, 25], ['Album', 'Our photos', Images, 195], ['Keep', 'Scrapbook', BookOpen, 160], ['Recap', 'Our story', BarChart3, 225]]],
+  ['Play', [['Live', 'Two-phone games', Gamepad2, 300], ['More', 'Activities', Sparkles, 45]]],
+  ['Friends and more', [['Group', 'Group hangout', Users, 210], ['Create', 'Make something', Palette, 10]]],
+] as const;
 
 export function Us() {
   const [open, setOpen] = useState(false);
-  const [tab, setTab] = useState<(typeof TABS)[number]>('Mood');
+  const [tab, setTab] = useState<string>('');
+  const [title, setTitle] = useState('');
   const [friend, setFriend] = useState<Friend | null>(null);
-  // Close this screen when a bottom button is used
   useEffect(() => {
-    const close = () => setOpen(false);
+    const close = () => { setOpen(false); setTab(''); };
     window.addEventListener('duovibe-tab', close);
     return () => window.removeEventListener('duovibe-tab', close);
   }, []);
+  const needsFriend = ['Pet', 'Album', 'Recap', 'More', 'Keep', 'Live'].includes(tab);
   return (
     <>
       <button type="button" className="glass-card w-full rounded-3xl py-5 font-bold" onClick={() => setOpen(true)}>💞 Our Space</button>
       {open && createPortal(
-        <div className="drawer fixed inset-0 z-[45] space-y-4 overflow-y-auto bg-[#07060d] p-5 safe-pt safe-pb">
-          <button data-back type="button" className="text-lg font-bold" onClick={() => setOpen(false)}>‹ Our Space</button>
-          <div className="grid grid-cols-3 gap-1">
-            {TABS.map((t) => <button key={t} type="button" className={`rounded-xl py-2 text-xs font-bold ${tab === t ? 'rg-gradient text-[#1A0E16]' : 'glass-soft'}`} onClick={() => setTab(t)}>{t}</button>)}
+        <div className="drawer fixed inset-0 z-[45] overflow-y-auto bg-[#07060d] p-5 safe-pt safe-pb">
+          <button data-back type="button" className="mb-4 text-xl font-extrabold" onClick={() => (tab ? setTab('') : setOpen(false))}>‹ {tab ? title : 'Our Space'}</button>
+          {!tab && SECTIONS.map(([heading, tiles]) => (
+            <section key={heading} className="mb-6">
+              <p className="mb-2 text-xs font-bold uppercase tracking-widest opacity-50">{heading}</p>
+              <div className="grid grid-cols-2 gap-3">
+                {tiles.map(([id, label, Icon, hue]) => (
+                  <button key={id} type="button" className="glass-card flex flex-col items-start gap-3 rounded-3xl p-4 text-left" onClick={() => { setTitle(label); setTab(id); }}>
+                    <span className="flex h-12 w-12 items-center justify-center rounded-2xl text-white" style={{ background: `linear-gradient(140deg, hsl(${hue} 65% 60%), hsl(${hue + 40} 55% 32%))` }}><Icon className="h-6 w-6" /></span>
+                    <b className="text-sm">{label}</b>
+                  </button>
+                ))}
+              </div>
+            </section>
+          ))}
+          <div className="space-y-4">
+            {tab === 'Mood' && <MoodCheck />}
+            {tab === 'Lists' && <Together />}
+            {tab === 'Group' && <Groups />}
+            {tab === 'Create' && <Create />}
+            {needsFriend && <Friends friend={friend} onSelect={setFriend} onNotify={() => {}} />}
+            {friend && tab === 'Pet' && <Care key={friend.user_id} friend={friend} />}
+            {friend && tab === 'Album' && <Album key={friend.user_id} friend={friend} />}
+            {friend && tab === 'Recap' && <Recap key={friend.user_id} friend={friend} />}
+            {friend && tab === 'More' && <Ten key={friend.user_id} friend={friend} />}
+            {friend && tab === 'Keep' && <Keepsakes key={friend.user_id} friend={friend} />}
+            {friend && tab === 'Live' && <Live key={friend.user_id} friend={friend} />}
           </div>
-          {tab === 'Mood' && <MoodCheck />}
-          {tab === 'Group' && <Groups />}
-          {tab === 'Create' && <Create />}
-          {tab === 'Lists' && <Together />}
-          {(tab === 'Pet' || tab === 'Album' || tab === 'Recap' || tab === 'More' || tab === 'Keep' || tab === 'Live') && (
-            <>
-              <Friends friend={friend} onSelect={setFriend} onNotify={() => {}} />
-              {friend && tab === 'Pet' && <Care key={friend.user_id} friend={friend} />}
-              {friend && tab === 'Album' && <Album key={friend.user_id} friend={friend} />}
-              {friend && tab === 'Live' && <Live key={friend.user_id} friend={friend} />}
-              {friend && tab === 'Keep' && <Keepsakes key={friend.user_id} friend={friend} />}
-              {friend && tab === 'More' && <Ten key={friend.user_id} friend={friend} />}
-              {friend && tab === 'Recap' && <Recap key={friend.user_id} friend={friend} />}
-            </>
-          )}
         </div>,
         document.body,
       )}

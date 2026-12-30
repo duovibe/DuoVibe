@@ -1,7 +1,8 @@
+import { pickDate } from '../lib/picker';
 import { useCallback, useEffect, useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { supabase } from '../lib/supabase';
-import { say, confirmBox } from '../lib/dialog';
+import { say, confirmBox, askText } from '../lib/dialog';
 import type { Friend } from './Friends';
 
 const btn = 'rounded-xl rg-gradient px-4 py-2 text-xs font-bold text-[#1A0E16]';
@@ -15,6 +16,34 @@ export function Groups() {
   const [friends, setFriends] = useState<Friend[]>([]);
   const [picked, setPicked] = useState<string[]>([]);
   const [text, setText] = useState('');
+  const [people, setPeople] = useState<{ user_id: string; name: string }[]>([]);
+  useEffect(() => {
+    setPeople([]);
+    if (open) supabase!.rpc('group_people', { g: open.id }).then(({ data }) => setPeople(data || []));
+  }, [open?.id]);
+  const post = async (body: string) => {
+    const { error } = await supabase!.from('group_messages').insert({ group_id: open!.id, sender: user!.id, name: user!.name, body: body.slice(0, 1000) });
+    if (error) say(error.message); else loadMsgs();
+  };
+  const anyOf = (list: string[]) => list[Math.floor(Math.random() * list.length)];
+  const newPoll = async () => {
+    const q = (await askText('Poll question'))?.trim();
+    if (!q) return;
+    const options = (await askText('Choices, separated by commas'))?.split(',').map((o) => o.trim()).filter(Boolean).slice(0, 6);
+    if (options && options.length > 1) post(`📊|${q.split('|').join(' ')}|${options.join('|').slice(0, 500)}`);
+  };
+  const tools: [string, () => void][] = [
+    ['❓ Question', () => post(`❓ ${anyOf(['What made your week?', 'Best memory with this group?', 'What should we all do this month?', 'Which food should we try together?', 'What song is stuck in your head?', 'One thing you are proud of?'])}`)],
+    ['📊 Poll', newPoll],
+    ['👑 Most likely', () => people.length > 1 && post(`📊|Who is most likely to ${anyOf(['arrive late', 'become famous', 'forget a birthday', 'sleep through an alarm', 'plan the next trip', 'finish all the snacks'])}?|${people.map((x) => x.name.split('|').join(' ')).join('|')}`)],
+    ['🎯 Pick one', () => people.length && post(`🎯 ${anyOf(people.map((x) => x.name))} goes first!`)],
+    ['🔥 Dare', () => people.length && post(`🔥 ${anyOf(people.map((x) => x.name))}: ${anyOf(['send your funniest face', 'sing one line in a voice note', 'share the last photo you like', 'compliment everyone here', 'tell a childhood story'])}`)],
+  ];
+  const votes = (pollId: string) => {
+    const latest = new Map<string, number>();
+    msgs.forEach((m) => { const [tag, id, n] = m.body.split('|'); if (tag === '🗳️' && id === pollId) latest.set(m.sender, Number(n)); });
+    return latest;
+  };
 
   const loadGroups = useCallback(async () => {
     const g = await supabase!.from('groups').select('id,name');
@@ -58,8 +87,26 @@ export function Groups() {
 
   if (open) return (
     <div className="space-y-2">
-      <div className="flex justify-between"><button type="button" className="font-bold" onClick={() => { setOpen(null); setText(''); }}>‹ {open.name}</button><button type="button" className="text-xs underline" onClick={leave}>Leave</button></div>
-      {msgs.map((m) => (
+      <div className="flex justify-between"><button data-back type="button" className="font-bold" onClick={() => { setOpen(null); setText(''); }}>‹ {open.name}</button><button type="button" className="text-xs underline" onClick={leave}>Leave</button></div>
+      <div className="no-scrollbar flex gap-2 overflow-x-auto pb-1">
+        {tools.map(([label, run]) => <button key={label} type="button" className="glass-soft shrink-0 rounded-full px-3 py-2 text-xs font-bold" onClick={run}>{label}</button>)}
+      </div>
+      <p className="text-xs opacity-60">{people.map((x) => x.name).join(', ')}</p>
+      {msgs.filter((m) => !m.body.startsWith('🗳️|')).map((m) => m.body.startsWith('📊|') ? (
+        <div key={m.id} className="glass-card space-y-2 rounded-3xl p-4">
+          <p className="text-[10px] opacity-60">Poll by {m.name}</p>
+          <b className="text-sm">{m.body.split('|')[1]}</b>
+          {m.body.split('|').slice(2).map((option, n) => {
+            const all = votes(m.id);
+            const count = [...all.values()].filter((v) => v === n).length;
+            return (
+              <button key={option} type="button" className={`flex w-full justify-between rounded-full px-4 py-2 text-xs font-bold ${all.get(user!.id) === n ? 'rg-gradient text-[#1A0E16]' : 'bg-white/10'}`} onClick={() => post(`🗳️|${m.id}|${n}`)}>
+                <span>{option}</span><span>{count}</span>
+              </button>
+            );
+          })}
+        </div>
+      ) : (
         <div key={m.id} className={m.sender === user!.id ? 'text-right' : ''}>
           <div className={`inline-block max-w-[80%] rounded-3xl px-4 py-2 text-left text-sm ${m.sender === user!.id ? 'rg-gradient text-[#1A0E16]' : 'bg-white/10'}`}>
             {m.sender !== user!.id && <p className="text-[10px] font-bold opacity-70">{m.name}</p>}{m.body}
@@ -137,7 +184,7 @@ export function Keepsakes({ friend }: { friend: Friend }) {
       <div className="glass-card space-y-2 rounded-3xl p-4">
         <input className={field} maxLength={200} placeholder="Caption" value={caption} onChange={(e) => setCaption(e.target.value)} />
         <label className={btn}>📷 Add scrapbook photo<input type="file" accept="image/*" hidden onChange={(e) => { photo(e.target.files?.[0]); e.target.value = ''; }} /></label>
-        <input type="date" className={field} value={date} onChange={(e) => setDate(e.target.value)} />
+        <button type="button" className={field} onClick={async () => { const v = await pickDate(date, false); if (v) setDate(v); }}>{date ? date.replace('T', ' ') : '📅 Choose date'}</button>
         <button type="button" className={btn} onClick={record}>{rec ? '⏹ Stop' : '🎤 Record voice capsule'}</button>
       </div>
       {items.map((i) => (
