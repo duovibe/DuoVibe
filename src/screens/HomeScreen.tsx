@@ -141,6 +141,14 @@ export function HomeScreen({
           ))}
         </div>
 
+        <div className="grid grid-cols-2 gap-3">
+          {([['Live', 'Two-phone games', '🕹️'], ['Group', 'Group hangout', '👥'], ['Lists', 'Plans and wishes', '📝'], ['Pet', 'Pet and habits', '🐾']] as const).map(([id, label, icon]) => (
+            <button key={id} type="button" className="glass-card flex items-center gap-3 rounded-full px-4 py-3 text-left text-xs font-bold" onClick={() => window.dispatchEvent(new CustomEvent('duovibe-space', { detail: [id, label] }))}>
+              <span className="text-2xl">{icon}</span>{label}
+            </button>
+          ))}
+        </div>
+
         <SpecialDays />
         <Us />
       </div>
