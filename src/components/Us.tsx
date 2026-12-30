@@ -1,3 +1,4 @@
+import { Live } from './Live';
 import { Groups, Keepsakes } from './Part2';
 import { Ten } from './Ten';
 import { Create } from './Create';
@@ -95,7 +96,7 @@ function Album({ friend }: { friend: Friend }) {
   return <div className="grid grid-cols-3 gap-1">{photos?.map((p) => <img key={p.id} src={p.image} alt="" className="aspect-square w-full rounded-lg object-cover" />)}</div>;
 }
 
-const TABS = ['Mood', 'Lists', 'Pet', 'Album', 'Recap', 'Create', 'More', 'Group', 'Keep'] as const;
+const TABS = ['Mood', 'Lists', 'Pet', 'Album', 'Recap', 'Create', 'More', 'Group', 'Keep', 'Live'] as const;
 
 export function Us() {
   const [open, setOpen] = useState(false);
@@ -112,7 +113,7 @@ export function Us() {
       <button type="button" className="glass-card w-full rounded-3xl py-5 font-bold" onClick={() => setOpen(true)}>💞 Our Space</button>
       {open && createPortal(
         <div className="drawer fixed inset-0 z-[45] space-y-4 overflow-y-auto bg-[#07060d] p-5 safe-pt safe-pb">
-          <button type="button" className="text-lg font-bold" onClick={() => setOpen(false)}>‹ Our Space</button>
+          <button data-back type="button" className="text-lg font-bold" onClick={() => setOpen(false)}>‹ Our Space</button>
           <div className="grid grid-cols-3 gap-1">
             {TABS.map((t) => <button key={t} type="button" className={`rounded-xl py-2 text-xs font-bold ${tab === t ? 'rg-gradient text-[#1A0E16]' : 'glass-soft'}`} onClick={() => setTab(t)}>{t}</button>)}
           </div>
@@ -120,11 +121,12 @@ export function Us() {
           {tab === 'Group' && <Groups />}
           {tab === 'Create' && <Create />}
           {tab === 'Lists' && <Together />}
-          {(tab === 'Pet' || tab === 'Album' || tab === 'Recap' || tab === 'More' || tab === 'Keep') && (
+          {(tab === 'Pet' || tab === 'Album' || tab === 'Recap' || tab === 'More' || tab === 'Keep' || tab === 'Live') && (
             <>
               <Friends friend={friend} onSelect={setFriend} onNotify={() => {}} />
               {friend && tab === 'Pet' && <Care key={friend.user_id} friend={friend} />}
               {friend && tab === 'Album' && <Album key={friend.user_id} friend={friend} />}
+              {friend && tab === 'Live' && <Live key={friend.user_id} friend={friend} />}
               {friend && tab === 'Keep' && <Keepsakes key={friend.user_id} friend={friend} />}
               {friend && tab === 'More' && <Ten key={friend.user_id} friend={friend} />}
               {friend && tab === 'Recap' && <Recap key={friend.user_id} friend={friend} />}
