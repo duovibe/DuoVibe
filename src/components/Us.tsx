@@ -70,7 +70,7 @@ function Care({ friend }: { friend: Friend }) {
           const done = mine.some((d) => day(d) === day(Date.now()));
           return (
             <div key={h} className="flex items-center justify-between text-sm">
-              <span>{h} · {streak(mine)} days</span>
+              <span>{h} · {streak(mine)} days <button type="button" className="text-xs text-red-300" onClick={async () => { await supabase!.from('together').delete().eq('kind', 'habit').eq('body', h).or(`owner.eq.${friend.user_id},friend.eq.${friend.user_id}`); load(); }}>Delete</button></span>
               <button type="button" className={btn} disabled={done} onClick={() => add('habit', h)}>{done ? 'Done' : 'I did it'}</button>
             </div>
           );
@@ -112,6 +112,11 @@ export function Us() {
     const close = () => { setOpen(false); setTab(''); };
     window.addEventListener('duovibe-tab', close);
     return () => window.removeEventListener('duovibe-tab', close);
+  }, []);
+  useEffect(() => {
+    const go = (e: Event) => { const [id, label] = (e as CustomEvent<string[]>).detail; setTitle(label); setTab(id); setOpen(true); };
+    window.addEventListener('duovibe-space', go);
+    return () => window.removeEventListener('duovibe-space', go);
   }, []);
   const needsFriend = ['Pet', 'Album', 'Recap', 'More', 'Keep', 'Live'].includes(tab);
   return (

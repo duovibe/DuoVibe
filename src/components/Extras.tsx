@@ -1,3 +1,4 @@
+import { dare } from '../lib/endless';
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Capacitor } from '@capacitor/core';
@@ -19,7 +20,7 @@ export function SpinWheel() {
     setResult('');
     // bring slice i to the pointer at the top
     setTurn((t) => Math.ceil(t / 360) * 360 + 1800 + 360 - (i * 45 + 22.5));
-    setTimeout(() => setResult(IDEAS[i]), 3000);
+    setTimeout(() => setResult(i % 2 ? dare() : IDEAS[i]), 3000);
   };
   return (
     <div className={card}>

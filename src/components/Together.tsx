@@ -1,3 +1,5 @@
+import { confirmBox } from '../lib/dialog';
+import { pickDate } from '../lib/picker';
 import { GameArt } from './GameArt';
 import { useCallback, useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -52,6 +54,13 @@ export function Together() {
     load();
   };
 
+  const remove = async (id: string) => {
+    if (!(await confirmBox('Delete this?'))) return;
+    const { error } = await supabase!.from('together').delete().eq('id', id);
+    if (error) setStatus(error.message);
+    load();
+  };
+
   const toggle = async (i: Item) => {
     await supabase!.rpc('toggle_done', { p_id: i.id });
     load();
@@ -74,18 +83,19 @@ export function Together() {
       </div>
       {kind && createPortal(
         <div className="drawer fixed inset-0 z-[46] space-y-4 overflow-y-auto bg-[#07060d] p-5 safe-pt safe-pb">
-          <button type="button" className="text-lg font-bold" onClick={() => { setKind(null); setStatus(''); }}>‹ {LISTS[kind][0]}</button>
+          <button data-back type="button" className="text-lg font-bold" onClick={() => { setKind(null); setStatus(''); }}>‹ {LISTS[kind][0]}</button>
           <Friends friend={friend} onSelect={setFriend} onNotify={setStatus} />
           {friend && (
             <div className="glass-card space-y-2 rounded-3xl p-4">
               <textarea className="velvet-input w-full rounded-xl px-3 py-2 text-sm" placeholder={LISTS[kind][1]} value={text} onChange={(e) => setText(e.target.value)} />
-              {kind === 'capsule' && <input type="date" min={today()} className="velvet-input w-full rounded-xl px-3 py-2 text-sm" value={date} onChange={(e) => setDate(e.target.value)} />}
+              {kind === 'capsule' && <button type="button" className="velvet-input w-full rounded-xl px-3 py-2 text-sm" onClick={async () => { const v = await pickDate(date, false); if (v) setDate(v); }}>{date ? date.replace('T', ' ') : '📅 Choose date'}</button>}
               <button type="button" className="w-full rounded-xl rg-gradient py-2 text-sm font-bold text-[#1A0E16]" onClick={add}>Save</button>
             </div>
           )}
           {status && <p className="text-xs opacity-70">{status}</p>}
           {items.map((i) => (
             <div key={i.id} className="glass-card rounded-3xl p-4">
+              <button type="button" className="float-right pl-3 text-xs text-red-300" onClick={() => remove(i.id)}>Delete</button>
               {i.kind !== 'capsule' ? (
                 <button type="button" className={`w-full text-left ${i.done ? 'line-through opacity-50' : ''}`} onClick={() => toggle(i)}>{i.done ? '✅' : '⬜'} {i.body}</button>
               ) : (

@@ -1,3 +1,5 @@
+import { confirmBox } from '../lib/dialog';
+import { pickDate } from '../lib/picker';
 import { useCallback, useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useAuth } from '../context/AuthContext';
@@ -96,12 +98,12 @@ export function SpecialDays() {
       <button type="button" className="glass-card w-full rounded-3xl py-4 text-sm font-bold" onClick={() => setOpen(true)}>🎂 Special Days</button>
       {open && createPortal(
         <div className="drawer fixed inset-0 z-40 space-y-4 overflow-y-auto bg-[#07060d] p-5 safe-pt safe-pb">
-          <button type="button" className="text-lg font-bold" onClick={() => setOpen(false)}>‹ Special Days</button>
+          <button data-back type="button" className="text-lg font-bold" onClick={() => setOpen(false)}>‹ Special Days</button>
           <Friends friend={friend} onSelect={setFriend} onNotify={setStatus} />
           {friend && (
             <div className="glass-card space-y-2 rounded-3xl p-4">
               <input className="velvet-input w-full rounded-xl px-3 py-2 text-sm" placeholder="Name, e.g. Birthday" value={title} onChange={(e) => setTitle(e.target.value)} />
-              <input type="date" className="velvet-input w-full rounded-xl px-3 py-2 text-sm" value={date} onChange={(e) => setDate(e.target.value)} />
+              <button type="button" className="velvet-input w-full rounded-xl px-3 py-2 text-sm" onClick={async () => { const v = await pickDate(date, false); if (v) setDate(v); }}>{date ? date.replace('T', ' ') : '📅 Choose date'}</button>
               <button type="button" className="w-full rounded-xl rg-gradient py-2 text-sm font-bold text-[#1A0E16]" onClick={add}>Add day</button>
             </div>
           )}
@@ -109,7 +111,8 @@ export function SpecialDays() {
           {days.map((d) => (
             <div key={d.id} className="glass-card flex items-center justify-between rounded-3xl p-4">
               <div><b>{d.title}</b><p className="text-xs opacity-60">{d.day}</p></div>
-              <span className="text-sm font-bold">{daysLeft(d.day) === 0 ? 'Today 🎉' : `${daysLeft(d.day)} days`}</span>
+              <span className="text-sm font-bold">{daysLeft(d.day) === 0 ? 'Today 🎉' : `${daysLeft(d.day)} days`}
+                <button type="button" className="ml-3 text-xs text-red-300" onClick={async () => { if (await confirmBox(`Delete ${d.title}?`)) { await supabase!.from('special_days').delete().eq('id', d.id); load(); } }}>Delete</button></span>
             </div>
           ))}
         </div>,

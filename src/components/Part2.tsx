@@ -1,3 +1,5 @@
+import { GroupPlay } from './GroupPlay';
+import { dare } from '../lib/endless';
 import { pickDate } from '../lib/picker';
 import { useCallback, useEffect, useState } from 'react';
 import { useAuth } from '../context/AuthContext';
@@ -16,6 +18,7 @@ export function Groups() {
   const [friends, setFriends] = useState<Friend[]>([]);
   const [picked, setPicked] = useState<string[]>([]);
   const [text, setText] = useState('');
+  const [playing, setPlaying] = useState(false);
   const [people, setPeople] = useState<{ user_id: string; name: string }[]>([]);
   useEffect(() => {
     setPeople([]);
@@ -37,7 +40,7 @@ export function Groups() {
     ['📊 Poll', newPoll],
     ['👑 Most likely', () => people.length > 1 && post(`📊|Who is most likely to ${anyOf(['arrive late', 'become famous', 'forget a birthday', 'sleep through an alarm', 'plan the next trip', 'finish all the snacks'])}?|${people.map((x) => x.name.split('|').join(' ')).join('|')}`)],
     ['🎯 Pick one', () => people.length && post(`🎯 ${anyOf(people.map((x) => x.name))} goes first!`)],
-    ['🔥 Dare', () => people.length && post(`🔥 ${anyOf(people.map((x) => x.name))}: ${anyOf(['send your funniest face', 'sing one line in a voice note', 'share the last photo you like', 'compliment everyone here', 'tell a childhood story'])}`)],
+    ['🔥 Dare', () => people.length && post(`🔥 ${anyOf(people.map((x) => x.name))}: ${dare()}`)],
   ];
   const votes = (pollId: string) => {
     const latest = new Map<string, number>();
@@ -91,6 +94,8 @@ export function Groups() {
       <div className="no-scrollbar flex gap-2 overflow-x-auto pb-1">
         {tools.map(([label, run]) => <button key={label} type="button" className="glass-soft shrink-0 rounded-full px-3 py-2 text-xs font-bold" onClick={run}>{label}</button>)}
       </div>
+      <button type="button" className="w-full rounded-full rg-gradient py-3 text-sm font-bold text-[#1A0E16]" onClick={() => setPlaying(!playing)}>{playing ? 'Close game room' : '🎮 Open game room'}</button>
+      {playing && <GroupPlay key={open.id} groupId={open.id} />}
       <p className="text-xs opacity-60">{people.map((x) => x.name).join(', ')}</p>
       {msgs.filter((m) => !m.body.startsWith('🗳️|')).map((m) => m.body.startsWith('📊|') ? (
         <div key={m.id} className="glass-card space-y-2 rounded-3xl p-4">
@@ -144,6 +149,12 @@ export function Keepsakes({ friend }: { friend: Friend }) {
   }, [friend.user_id]);
   useEffect(() => { load(); }, [load]);
 
+  const remove = async (id: string) => {
+    if (!(await confirmBox('Delete this?'))) return;
+    const { error } = await supabase!.from('together').delete().eq('id', id);
+    if (error) say(error.message);
+    load();
+  };
   const add = async (row: object) => {
     const { error } = await supabase!.from('together').insert({ owner: user!.id, friend: friend.user_id, ...row });
     if (error) return say(error.message);
@@ -192,6 +203,7 @@ export function Keepsakes({ friend }: { friend: Friend }) {
           {i.image && <img src={i.image} alt="" className="rounded-2xl" />}
           <p className="pt-2 text-sm">{i.body}{i.unlock ? ` · opens ${i.unlock}` : ''}</p>
           {i.audio && <audio controls src={i.audio} className="w-full" />}
+          <button type="button" className="text-xs text-red-300" onClick={() => remove(i.id)}>Delete</button>
         </div>
       ))}
     </div>

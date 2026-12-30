@@ -93,10 +93,12 @@ export function DailyQuestion() {
       )}
       <button type="button" className="text-xs underline opacity-70" onClick={showMemories}>Our memories</button>
       {memories.map((m) => (
-        <p key={m.day + m.user_id} className="text-xs">
-          <span className="opacity-60">{m.day} · {QUESTIONS[(Date.parse(m.day) / 86400000) % QUESTIONS.length]}</span><br />
-          {m.user_id === user?.id ? 'You' : friend?.name}: {m.answer}
-        </p>
+        <div key={m.day + m.user_id} className={`rounded-3xl p-3 text-sm ${m.user_id === user?.id ? 'ml-6 rg-gradient text-[#1A0E16]' : 'mr-6 bg-white/10'}`}>
+          <p className="text-[10px] font-bold uppercase opacity-60">{m.day} · {m.user_id === user?.id ? 'You' : friend?.name}</p>
+          <p className="text-xs opacity-70">{QUESTIONS[(Date.parse(m.day) / 86400000) % QUESTIONS.length]}</p>
+          <p className="font-bold">{m.answer}</p>
+          {m.user_id === user?.id && <button type="button" className="text-[10px] underline" onClick={async () => { await supabase!.from('daily_answers').delete().eq('user_id', m.user_id).eq('day', m.day); showMemories(); load(); }}>Delete</button>}
+        </div>
       ))}
       {status && <p className="text-xs opacity-70">{status}</p>}
     </div>

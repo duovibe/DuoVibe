@@ -1,3 +1,4 @@
+import { dares } from '../lib/endless';
 import { useEffect, useState } from 'react';
 
 const GAMES = {
@@ -45,6 +46,7 @@ Interview|Interview them as a famous _.|actor,cricketer,chef,astronaut,singer,sc
 Lucky Pick|Winner chooses the other's next _.|song,snack,profile emoji,joke,pose,game
 Gratitude|Say thank you for one thing about _.|today,our talks,your help,home,food,this week`.split('\n').map((row) => row.split('|'));
 const ALL: Record<string, string[]> = {
+  '🎇 Endless Dares': dares(500),
   ...GAMES,
   ...Object.fromEntries(EXTRA.map(([name, line, items]) => [`🎯 ${name}`, items.split(',').map((x) => line.replace('_', x))])),
 };
