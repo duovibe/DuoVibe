@@ -60,6 +60,7 @@ function DuoVibeShell() {
   // All five pages sit side by side, so there is never a blank screen between them
   const touchRef = useRef<{ x: number; y: number } | null>(null);
   const pagesRef = useRef<HTMLDivElement>(null);
+  const trailRef = useRef<TabId[]>(['home']);
   const order: TabId[] = ['home', 'games', 'questions', 'room', 'profile'];
   const place = (dx: number) => {
     const current = order.indexOf(tab);
@@ -74,6 +75,7 @@ function DuoVibeShell() {
   useLayoutEffect(() => place(0));
   useEffect(() => {
     window.dispatchEvent(new Event('duovibe-tab'));
+    if (trailRef.current[trailRef.current.length - 1] !== tab) trailRef.current.push(tab);
   }, [tab]);
 
   const onTouchStart = (e: React.TouchEvent) => {
@@ -136,6 +138,12 @@ function DuoVibeShell() {
 
   // Unified Android hardware back button + gesture back controller
   useBackButton(() => {
+    // go to the page you were on before
+    if (trailRef.current.length > 1) {
+      trailRef.current.pop();
+      setTab(trailRef.current[trailRef.current.length - 1]);
+      return true;
+    }
     if (createOpen) {
       setCreateOpen(false);
       return true;
