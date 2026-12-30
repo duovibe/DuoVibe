@@ -159,7 +159,9 @@ function Breathe() {
 const ALL: Record<string, ComponentType<{ msgs: M[] }>> = { 'On this day': OnThisDay, Milestones, 'Chat streak': Streak, 'Year recap': Year, Garden, Collage, 'Know me quiz': Quiz, 'Colour memory': Simon, 'Treasure hunt': Treasure, Breathe, ...MORE_TEN, ...LAST_TEN };
 
 export function Ten({ friend }: { friend: Friend }) {
-  const [name, setName] = useState('On this day');
+  const [name, setName] = useState('');
+  const [query, setQuery] = useState('');
+  const [favs, setFavs] = useState<string[]>(() => JSON.parse(localStorage.getItem('duovibe_fav') || '[]'));
   const [msgs, setMsgs] = useState<M[]>([]);
   useEffect(() => {
     const id = friend.user_id;
@@ -167,12 +169,31 @@ export function Ten({ friend }: { friend: Friend }) {
       .order('created_at', { ascending: false }).limit(1000).then(({ data }) => setMsgs(data || []));
   }, [friend.user_id]);
   const View = ALL[name];
-  return (
-    <div className="glass-card space-y-3 rounded-3xl p-4">
-      <div className="grid grid-cols-2 gap-2">
-        {Object.keys(ALL).map((n) => <button key={n} type="button" className={`rounded-xl py-2 text-xs font-bold ${n === name ? 'rg-gradient text-[#1A0E16]' : 'glass-soft'}`} onClick={() => setName(n)}>{n}</button>)}
+  const all = Object.keys(ALL);
+  // favourites come first
+  const list = all.filter((n) => n.toLowerCase().includes(query.toLowerCase())).sort((a, b) => Number(favs.includes(b)) - Number(favs.includes(a)));
+  const star = (n: string) => {
+    const next = favs.includes(n) ? favs.filter((f) => f !== n) : [...favs, n];
+    setFavs(next);
+    localStorage.setItem('duovibe_fav', JSON.stringify(next));
+  };
+
+  if (View) return (
+    <div className="glass-card space-y-4 rounded-3xl p-4">
+      <div className="flex items-center justify-between">
+        <button data-back type="button" className="font-bold" onClick={() => setName('')}>‹ {name}</button>
+        <button type="button" className="text-2xl" aria-label="Favourite" onClick={() => star(name)}>{favs.includes(name) ? '★' : '☆'}</button>
       </div>
       <View msgs={msgs} />
+    </div>
+  );
+  return (
+    <div className="glass-card space-y-3 rounded-3xl p-4">
+      <input className="velvet-input w-full rounded-full px-4 py-2 text-sm" placeholder={`Search ${all.length} activities`} value={query} onChange={(e) => setQuery(e.target.value)} />
+      <button type="button" className="w-full rounded-xl rg-gradient py-3 text-sm font-bold text-[#1A0E16]" onClick={() => setName(all[Math.floor(Math.random() * all.length)])}>🎲 Surprise us</button>
+      <div className="grid grid-cols-2 gap-2">
+        {list.map((n) => <button key={n} type="button" className="glass-soft rounded-xl px-1 py-3 text-xs font-bold" onClick={() => setName(n)}>{favs.includes(n) ? '★ ' : ''}{n}</button>)}
+      </div>
     </div>
   );
 }

@@ -46,6 +46,24 @@ export function ChatView({ friend, stickers, onBack }: { friend: Friend; sticker
   const [mute, setMute] = useSaved(`mute_${id}`, '');
   const [timer, setTimer] = useSaved(`timer_${id}`, '0');
   const hold = useRef(0);
+  const tapped = useRef({ id: '', at: 0 });
+  const [typing, setTyping] = useState(false);
+  const typingCh = useRef<any>(null);
+  useEffect(() => {
+    let off = 0;
+    const ch = supabase!.channel(`typing-${[user!.id, id].sort().join('-')}`)
+      .on('broadcast', { event: 'typing' }, () => { setTyping(true); clearTimeout(off); off = window.setTimeout(() => setTyping(false), 2000); })
+      .subscribe();
+    typingCh.current = ch;
+    return () => { clearTimeout(off); supabase!.removeChannel(ch); };
+  }, [id]);
+  // one tap opens the menu, a quick second tap likes, as in Instagram
+  const tap = (mid: string) => {
+    const twice = tapped.current.id === mid && Date.now() - tapped.current.at < 300;
+    tapped.current = { id: mid, at: Date.now() };
+    if (twice) act('toggle_like', mid);
+    else setPicked(picked === mid ? '' : mid);
+  };
   const name = nick || friend.name;
 
   const load = useCallback(async () => {
@@ -135,7 +153,7 @@ export function ChatView({ friend, stickers, onBack }: { friend: Friend; sticker
       style={{ fontFamily: FONTS[font], background: wall.startsWith('data:') ? `url(${wall}) center / cover` : wall }}>
       <div className="flex items-center gap-3 px-4 py-3">
         <button type="button" aria-label="Back" onClick={onBack}><ArrowLeft /></button>
-        <button type="button" className="flex flex-1 items-center gap-3 text-left" onClick={() => setPage('info')}><Photo id={id} fallback={name.slice(0, 1)} size="h-9 w-9" /><b>{name}</b></button>
+        <button type="button" className="flex flex-1 items-center gap-3 text-left" onClick={() => setPage('info')}><Photo id={id} fallback={name.slice(0, 1)} size="h-9 w-9" /><span><b className="block leading-tight">{name}</b>{typing && <span className="text-xs opacity-70">typing...</span>}</span></button>
         <button type="button" aria-label="Search" onClick={() => setQuery(query === null ? '' : null)}><Search className="h-5 w-5" /></button>
       </div>
       {query !== null && <input autoFocus className="mx-4 rounded-full bg-black/70 px-4 py-2 text-sm" placeholder="Search" value={query} onChange={(e) => setQuery(e.target.value)} />}
@@ -149,7 +167,7 @@ export function ChatView({ friend, stickers, onBack }: { friend: Friend; sticker
               <div key={m.id} className={`flex items-end gap-2 ${mine ? 'justify-end' : ''}`}>
                 {!mine && <span className="w-7">{lastOfTheirs && <Photo id={id} fallback={name.slice(0, 1)} size="h-7 w-7" />}</span>}
                 <div className={`flex max-w-[76%] flex-col ${mine ? 'items-end' : 'items-start'}`}>
-                  <div onClick={() => setPicked(picked === m.id ? '' : m.id)} className={`rounded-[22px] text-[15px] leading-snug ${m.image ? '' : `px-4 py-2.5 ${mine ? 'bg-black' : 'bg-[#262626]'} ${mine ? 'ring-1 ring-white/10' : ''}`}`}>
+                  <div onClick={() => tap(m.id)} className={`rounded-[22px] text-[15px] leading-snug ${m.image ? '' : `px-4 py-2.5 ${mine ? 'bg-black' : 'bg-[#262626]'} ${mine ? 'ring-1 ring-white/10' : ''}`}`}>
                     {m.reply && <p className="mb-1 border-l-2 border-white/50 pl-2 text-xs opacity-60">{m.reply}</p>}
                     {m.image ? <img src={m.image} alt="" className="max-h-72 rounded-[22px]" /> : m.audio ? <audio controls src={m.audio} className="h-8 w-52" /> : m.body.split(' · ')[0]}
                   </div>
@@ -181,7 +199,7 @@ export function ChatView({ friend, stickers, onBack }: { friend: Friend; sticker
       )}
       <div className="m-3 flex items-center gap-3 rounded-full bg-[#262626] p-1.5 pr-4">
         <label className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-black"><Camera className="h-5 w-5" /><input type="file" accept="image/*" capture="environment" hidden onChange={(e) => { photo(e.target.files?.[0]); e.target.value = ''; }} /></label>
-        <input className="min-w-0 flex-1 bg-transparent text-[15px] outline-none" placeholder={later ? 'Scheduled message...' : 'Message...'} value={text} onChange={(e) => setText(e.target.value)} />
+        <input className="min-w-0 flex-1 bg-transparent text-[15px] outline-none" placeholder={later ? 'Scheduled message...' : 'Message...'} value={text} onChange={(e) => { setText(e.target.value); typingCh.current?.send({ type: 'broadcast', event: 'typing', payload: {} }); }} />
         {text.trim() ? (
           <button type="button" aria-label="Send" className="rounded-full bg-black px-4 py-2" onClick={send}
             onPointerDown={() => { hold.current = window.setTimeout(() => setSheet('schedule'), 600); }} onPointerUp={() => clearTimeout(hold.current)}><Send className="h-5 w-5" /></button>
