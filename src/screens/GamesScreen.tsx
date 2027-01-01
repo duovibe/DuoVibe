@@ -1,3 +1,5 @@
+import { CookingGame } from '../components/CookingGame';
+import { Carrom } from '../components/Carrom';
 import { MORE } from '../components/MoreGames';
 import { BOARD } from '../components/BoardGames';
 import { GameArt } from '../components/GameArt';
@@ -12,7 +14,7 @@ import type { GameType } from '../types';
 
 interface GamesScreenProps { onSelectGame: (game: GameType) => void }
 
-const PLAY: Record<string, ComponentType> = { ...MINI, ...ARCADE, ...TOOLS, ...BOARD, ...MORE, '🎡 Spin the Wheel': SpinWheel };
+const PLAY: Record<string, ComponentType> = { '🎯 Carrom': Carrom, ...MINI, ...ARCADE, ...TOOLS, ...BOARD, ...MORE, '🎡 Spin the Wheel': SpinWheel };
 
 export function GamesScreen(_props: GamesScreenProps) {
   const [tab, setTab] = useState<'arcade' | 'party'>('arcade');
@@ -30,6 +32,7 @@ export function GamesScreen(_props: GamesScreenProps) {
     <div className="scroll-y-smooth h-full px-5 pb-28 safe-pt">
       <div className="mx-auto max-w-md space-y-4">
         <h1 className="font-display text-2xl font-extrabold text-[#FAF2EE]">Games</h1>
+        <CookingGame />
         <div className="grid grid-cols-2 gap-2">
           {(['arcade', 'party'] as const).map((t) => (
             <button key={t} type="button" className={`rounded-xl py-2 text-sm font-bold ${tab === t ? 'rg-gradient text-[#1A0E16]' : 'glass-soft'}`} onClick={() => setTab(t)}>
@@ -51,7 +54,7 @@ export function GamesScreen(_props: GamesScreenProps) {
       </div>
       {game && createPortal(
         <div className="drawer fixed inset-0 z-50 overflow-y-auto bg-[#07060d] p-5 text-center safe-pt safe-pb">
-          <button type="button" className="mb-4 block text-lg font-bold" onClick={() => setGame(null)}>‹ Games</button>
+          <button data-back type="button" className="mb-4 block text-lg font-bold" onClick={() => setGame(null)}>‹ Games</button>
           <h2 className="mb-4 font-display text-2xl font-extrabold">{game.slice(game.indexOf(' ') + 1)}</h2>
           {Game ? <Game /> : <PartyGames key={game} only={game} />}
         </div>,
