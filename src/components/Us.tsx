@@ -1,3 +1,4 @@
+import { Carrom } from './Carrom';
 import { Smile, ListChecks, PawPrint, Images, BookOpen, BarChart3, Gamepad2, Sparkles, Users, Palette } from 'lucide-react';
 import { Live } from './Live';
 import { Groups, Keepsakes } from './Part2';
@@ -149,7 +150,7 @@ export function Us() {
             {friend && tab === 'Recap' && <Recap key={friend.user_id} friend={friend} />}
             {friend && tab === 'More' && <Ten key={friend.user_id} friend={friend} />}
             {friend && tab === 'Keep' && <Keepsakes key={friend.user_id} friend={friend} />}
-            {friend && tab === 'Live' && <Live key={friend.user_id} friend={friend} />}
+            {friend && tab === 'Live' && <div className="space-y-4"><Live key={friend.user_id} friend={friend} /><b className="block text-center">Carrom on two phones</b><Carrom key={friend.user_id} friend={friend} /></div>}
           </div>
         </div>,
         document.body,
